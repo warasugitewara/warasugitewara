@@ -96,7 +96,9 @@ close the world, ɟxɘn ɘ⑁ɟ nɘqo
 
 ### My websites
 - [**portfolio**](https://portfolio.warasugi.com)
+- [**Underground-factory**](https://warasugitewara.github.io/Underground-factory/)
 - [**Easy Sities 2D**](https://ec2.warasugi.com)
-- [**Uptime**](https://uptime.warasugi.com/status/waras)
+- [**Uptime**](https://status.warasugi.com/)
+
 ### others
 [*icon*](https://x.com/1041uuu/status/1161923643238039552?t=pUQn79S_TW_RektbH8bZxQ)
