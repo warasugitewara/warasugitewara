@@ -33,7 +33,7 @@ Focus     ▸ Infra / Homelab • Minecraft Plugins • Discord bots
 OS        ▸ Windows 11 • Proxmox • Debian12/13 • Archlinux etc...
 Shell     ▸ Wezterm • Nushell • Starship
 Packages  ▸ Neovim • ZenNotes • FL Studio • SV Studio 2 etc...
-AI        ▸ Claude Pro • Google AI plus
+AI        ▸ Claude Pro • Muse • Hermes (Qwen3.8-Flash-Next on Sync-strata)
 Keyboard  ▸ Mint 60 • A75
 3D print  ▸ Ender 3
 VR        ▸ Meta quest 2
