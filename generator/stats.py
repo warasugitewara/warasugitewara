@@ -57,18 +57,27 @@ def _trend(stats, accent, x, y, w, h, every):
     return "".join(out)
 
 
+def _rows(stats):
+    """[(名前, 比率, 言語か)]。6 番目からは Other にまとめて、最後に置く。"""
+    kept = stats["languages"]
+    other = [("Other", kept["other"], False)] if kept.get("other") else []
+    return [(name, share, True) for name, share in kept["rows"]] + other
+
+
 def _languages(stats, accent, x, y, w, pitch):
-    most = max((share for _, share in stats["languages"]["rows"]), default=1)
-    out, mark = [], 22
-    left, room = x + mark + 12, w - mark - 12
-    for i, (name, share) in enumerate(stats["languages"]["rows"]):
+    """Other のバーも同じ縮尺。言語ではないので、アイコンは付けず灰色にする。"""
+    rows, mark = _rows(stats), 22
+    most = max((share for _, share, _ in rows), default=1)
+    out, left, room = [], x + mark + 12, w - mark - 12
+    for i, (name, share, known) in enumerate(rows):
         base, value = y + i * pitch, f"{share:.1f}%"
-        out.append(icon(name, x, base - 11.5, mark))
-        out.append(draw(fit(clean(name), room - 56, 14), left, base, 14, TEXT))
+        if known:
+            out.append(icon(name, x, base - 11.5, mark))
+        out.append(draw(fit(clean(name), room - 56, 14), left, base, 14, TEXT if known else MUTED))
         out.append(draw(value, x + w - measure(value, 14), base, 14, MUTED))
         out.append(rect(left, base + 7, room, 4, "#fff", ' rx="2" fill-opacity=".12"'))
         delay = f' rx="2" class="r" style="animation-delay:{0.2 + 0.08 * i:.2f}s"'
-        out.append(rect(left, base + 7, max(4, room * share / most), 4, accent, delay))
+        out.append(rect(left, base + 7, max(4, room * share / most), 4, accent if known else MUTED, delay))
     return "".join(out)
 
 
@@ -78,13 +87,13 @@ def _total(stats, accent, x, y, size):
 
 
 def label(stats):
-    shares = ", ".join(f"{name} {share:.1f}%" for name, share in stats["languages"]["rows"])
+    shares = ", ".join(f"{name} {share:.1f}%" for name, share, _ in _rows(stats))
     return f'{stats["total"]:,} {PHRASE}. Languages: {shares}'
 
 
 def wide(stats, accent, density=WIDE_LIGHT):
     width, pad, side = 846, 32, 246
-    rows = len(stats["languages"]["rows"])
+    rows = len(stats["languages"]["rows"])  # Other の分は高さを足さず、行間を詰めて入れる
     height = max(250, 74 + 36 * rows + 8)
     left = width - pad - side
     body = (
@@ -92,7 +101,7 @@ def wide(stats, accent, density=WIDE_LIGHT):
         + _trend(stats, accent, pad, height - 72, left - pad - 44, height - 72 - 92, 1)
         + draw(" ".join(_notes(stats)), pad, height - 20, 12, MUTED)
         + draw("Languages", left, 44, 15, TEXT, "700")
-        + _languages(stats, accent, left, 76, side, 36)
+        + _languages(stats, accent, left, 76, side, 31 if stats["languages"].get("other") else 36)
     )
     return document(width, height, body, label(stats), CSS)
 
@@ -105,7 +114,7 @@ def narrow(stats, accent):
         slab(width, height, NARROW) + _total(stats, accent, pad, 54, 32)
         + _trend(stats, accent, pad, 178, span, 92, 2)
         + draw("Languages", pad, 234, 15, TEXT, "700")
-        + _languages(stats, accent, pad, 264, span, 38)
+        + _languages(stats, accent, pad, 264, span, 32 if stats["languages"].get("other") else 38)
         + "".join(draw(note, pad, height - 34 + 17 * i, 12, MUTED) for i, note in enumerate(_notes(stats)))
     )
     return document(width, height, body, label(stats), CSS)

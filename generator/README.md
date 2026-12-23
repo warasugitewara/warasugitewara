@@ -15,7 +15,7 @@
 | Play in your browser | Portfolio の `featured.json` で `demo` があり、`demo_label` が「Play」で始まるもの |
 | その下のリンク | `config.json` の `links`。`"apps"` のところに、ゲーム以外の `demo`（「Try it」など）が入る |
 | 1 年の動き | GitHub の contributions。直近 7 日の合計を線にしたもの |
-| 言語の比率 | 本人と org のリポジトリ（フォークは除く）を合計したバイト数 |
+| 言語の比率 | 本人と org のリポジトリ（フォークは除く）を合計したバイト数。上位 5 つと、残りをまとめた Other |
 
 学校・住んでいるところ・自己紹介の文は、Portfolio にあっても読みません（`tests/` で確かめています）。
 
