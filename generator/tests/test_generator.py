@@ -24,7 +24,7 @@ NUMBERS = {
 }
 REPOS = [
     {"name": "Some-Game", "url": "https://github.com/u/Some-Game", "about": "ブラウザで遊ぶ <放置> ゲーム & 工場。", "language": "TypeScript", "stars": 1200, "forks": 0, "commits": 9},
-    {"name": "no-about", "url": "https://github.com/u/no-about", "about": "", "language": "", "stars": 0, "forks": 0, "commits": 0},
+    {"name": "team/no-about", "url": "https://github.com/team/no-about", "about": "", "language": "", "stars": 0, "forks": 0, "commits": 0},
 ]
 
 
@@ -63,27 +63,43 @@ class Parts(unittest.TestCase):
         self.assertEqual("".join(svg.wrap(about, 372, 13, 3)), about)
 
     def test_repos_are_picked_like_org_stats(self):
-        def repo(name, stars=0, **more):
-            return {"name": name, "full_name": f"u/{name}", "html_url": f"https://github.com/u/{name}", "description": None,
-                    "language": "Java", "stargazers_count": stars, "forks_count": 0, "private": False, "fork": False, **more}
+        def repo(full, stars=0, **more):
+            owner, name = full.split("/")
+            return {"name": name, "full_name": full, "owner": {"login": owner}, "html_url": f"https://github.com/{full}", "language": "Java",
+                    "description": None, "stargazers_count": stars, "forks_count": 0, "private": False, "fork": False, **more}
 
         def commit(day, login="u", kind="User", parents=1):
             author = login and {"login": login, "type": kind}
             return {"author": author, "parents": [{}] * parents, "commit": {"author": {"date": f"{day}T00:00:00Z"}}}
 
         history = {
-            "star": [], "two": [commit("2026-12-01"), commit("2026-12-02", login=None)],
-            "Alpha": [commit("2026-12-01")], "beta": [commit("2026-12-01")],
-            "noise": [commit("2026-12-01", "Claude"), commit("2026-12-01", "x", "Bot"), commit("2026-12-01", parents=2), commit("2025-01-01")],
+            "u/star": [], "u/two": [commit("2026-12-01"), commit("2026-12-02", login=None)],
+            "u/Alpha": [commit("2026-12-01")], "u/beta": [commit("2026-12-01")],
+            "u/noise": [commit("2026-12-01", "Claude"), commit("2026-12-01", "x", "Bot"), commit("2026-12-01", parents=2), commit("2025-01-01")],
+            "o/team": [commit("2026-12-01", "friend")] * 3,
+            "x/merged": [commit("2026-12-01"), *[commit("2026-12-01", "friend")] * 50], "x/refused": [commit("2026-12-01", "friend")],
         }
-        listing = [repo(name) for name in ("noise", "beta", "Alpha", "two")] + [
-            repo("star", 1), repo("copy", 9, fork=True), repo("secret", 9, private=True), repo("u", 9)]
+        own = [repo(f"u/{name}") for name in ("noise", "beta", "Alpha", "two")] + [
+            repo("u/star", 1), repo("u/copy", 9, fork=True), repo("u/secret", 9, private=True), repo("u/u", 9)]
+        others = {"x/merged": repo("x/merged", fork=True), "x/refused": repo("x/refused", 9)}
 
-        def fetch(path):
-            return listing if path.startswith("/users/") else history[path.split("/")[3]]
+        def fetch(path, body=None):
+            if body:
+                rows = [{"repository": {"nameWithOwner": name, "isPrivate": False}} for name in (*others, "u/two")]
+                part = {"a": rows, "b": []} if "start" in body["variables"] else {"contributionYears": [2025, 2026]}
+                return {"data": {"user": {"contributionsCollection": part}}}
+            if path.startswith("/users/"):
+                return own
+            if path.startswith("/orgs/"):
+                return [repo("o/team")]
+            name = "/".join(path.split("?")[0].split("/")[2:4])
+            if "/commits" not in path:
+                return others[name]
+            return [c for c in history[name] if "author=" not in path or c["author"] and c["author"]["login"] == "u"]
 
-        got = github.top_repos(fetch, self.CONFIG | {"cards": 9}, date(2026, 12, 24))
-        self.assertEqual([(r["name"], r["commits"]) for r in got], [("star", 0), ("two", 2), ("Alpha", 1), ("beta", 1), ("noise", 0)])
+        got = github.candidates(fetch, self.CONFIG, date(2026, 12, 24))
+        self.assertEqual([(r["name"], r["commits"]) for r in got], [
+            ("star", 0), ("o/team", 3), ("two", 2), ("Alpha", 1), ("beta", 1), ("x/merged", 1), ("noise", 0)])
 
     def test_zero_stars_and_forks_are_not_drawn(self):
         self.assertNotIn(cards.STAR, cards.narrow(REPOS[1]))
@@ -91,7 +107,7 @@ class Parts(unittest.TestCase):
         self.assertIn(cards.STAR, cards.narrow(REPOS[0]))
 
     CONFIG = {"user": "u", "orgs": ["o"], "exclude_repos": ["u/u"], "exclude_languages": ["HTML"], "languages": 5,
-              "exclude_accounts": ["claude"]}
+              "exclude_accounts": ["claude"], "extra_repos": []}
 
     @staticmethod
     def client(listing, sizes):

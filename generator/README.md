@@ -10,7 +10,7 @@
 |---|---|
 | 名前・作っているもの | Portfolio の `profile.json`（`skip_bio` の語を含む部分は出さない） |
 | 右上のランプと台数 | Portfolio の `infrastructure.json`（1 つが CT / VM 1 台。灰色は停止中） |
-| リポジトリのカード | GitHub の公開リポジトリから上位 4 件（下の「カードの選び方」） |
+| リポジトリのカード | 関わっている公開リポジトリから上位 4 件（下の「カードの選び方」） |
 | Play in your browser | Portfolio の `featured.json` の `demo` |
 | 1 年の動き | GitHub の contributions。直近 7 日の合計を線にしたもの |
 | 言語の比率 | 本人と org のリポジトリ（フォークは除く）を合計したバイト数 |
@@ -19,12 +19,20 @@
 
 ## カードの選び方
 
-[org-stats](https://github.com/Poteto-Groove/org-stats) と同じです。フォークとこのリポジトリは除き、
-star の多い順、同じならコミットの多い順、それも同じなら A-Z で並べます。
+候補は次の全部です（private と `exclude_repos` は除く）。
+
+- 本人のリポジトリ（フォークは除く）
+- org（`orgs`）のリポジトリ
+- 本人のコミットが既定のブランチに入っている、他の人のリポジトリ。これまでの年ごとの contributions から探します。
+  拾えないものは `extra_repos` に `owner/name` で足せます
+
+並べ方は [org-stats](https://github.com/Poteto-Groove/org-stats) と同じで、star の多い順、同じならコミットの多い順、それも同じなら A-Z で並べます。
 
 - 説明は各リポジトリの About をそのまま使います（空なら名前だけ）
 - star と fork は、1 つでもあるときだけ数字が出ます
-- コミットは、直近 365 日に既定のブランチへ入ったもの。マージと、bot・AI のアカウント（`exclude_accounts`）が作成者のものは数えません
+- コミットは、直近 365 日に既定のブランチへ入ったもの。マージと、bot・AI のアカウント（`exclude_accounts`）が作成者のものは数えません。
+  他の人のリポジトリでは、本人の分だけを数えます
+- 読めなかった日は、前回のカード（`assets/repos.json`）のままにします
 
 ## 言語に private と org を含める鍵
 

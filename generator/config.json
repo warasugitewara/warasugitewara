@@ -8,7 +8,8 @@
   "cards": 4,
   "skip_bio": ["engineer", "enthusiast"],
   "languages": 5,
-  "exclude_repos": ["warasugitewara/warasugitewara"],
+  "exclude_repos": ["warasugitewara/warasugitewara", "Poteto-Groove/.github"],
+  "extra_repos": [],
   "exclude_languages": [],
   "exclude_accounts": ["claude", "Copilot", "copilot-swe-agent"]
 }

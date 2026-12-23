@@ -1,7 +1,7 @@
 """README.md のうち、目印の間だけを書き換える。外側は手で直したものがそのまま残る。"""
 from html import escape
 
-from .cards import label as cards_label
+from . import cards
 
 START = "<!-- portfolio:start 自動更新。ここから portfolio:end までは generator が書き換えます -->"
 END = "<!-- portfolio:end -->"
@@ -24,12 +24,12 @@ def _link(url, text):
 
 def block(portfolio, repos, header_label, stats_label, config):
     site, assets, full = config["site"], config["assets_url"], ' width="100%"'
-    cards = "\n".join(_link(r["url"], _picture(assets, f"card-{r['name'].lower()}", cards_label(r))) for r in repos)
+    grid = "\n".join(_link(r["url"], _picture(assets, cards.key(r), cards.label(r))) for r in repos)
     playable = "&emsp;".join(_link(url, escape(name)) for name, url in portfolio.demos)
     return "\n\n".join([
         START,
         f'<p align="center">{_link(site, _picture(assets, "header", header_label, full))}</p>',
-        f'<p align="center">\n{cards}\n</p>',
+        f'<p align="center">\n{grid}\n</p>',
         f'<p align="center">{_picture(assets, "stats", stats_label, full)}</p>',
         f'<p align="center"><sub>Play in your browser:&emsp;{playable}</sub></p>' if playable else "",
         END,

@@ -14,6 +14,14 @@ CALENDAR = """query($user: String!) { user(login: $user) { contributionsCollecti
   totalContributions weeks { contributionDays { date contributionCount } }
 } } } }"""
 
+YEARS = "query($user: String!) { user(login: $user) { contributionsCollection { contributionYears } } }"
+_REPO = "(maxRepositories: 100) { repository { nameWithOwner isPrivate } }"
+JOINED = f"""query($user: String!, $start: DateTime!, $end: DateTime!) {{ user(login: $user) {{
+  contributionsCollection(from: $start, to: $end) {{
+    commitContributionsByRepository{_REPO} pullRequestContributionsByRepository{_REPO}
+  }}
+}} }}"""
+
 
 class Unreadable(Exception):
     """リポジトリ名を含まない、ログに出してよい理由。"""
@@ -35,6 +43,8 @@ def client(token):
             with urllib.request.urlopen(request, timeout=30) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
+            if error.code == 409:  # 空のリポジトリ
+                return []
             raise Unreadable(f"HTTP {error.code}") from None
         except (urllib.error.URLError, TimeoutError, ValueError):
             raise Unreadable("つながりませんでした") from None
@@ -45,10 +55,7 @@ def client(token):
 def contributions(fetch, user):
     """本人が関わった全部のリポジトリ（org や他の人のものも）の合計。private は、
     GitHub の設定でプロフィールに含めている分が入る。"""
-    answer = fetch("/graphql", {"query": CALENDAR, "variables": {"user": user}})
-    if answer.get("errors"):
-        raise Unreadable("GraphQL のエラー")
-    calendar = answer["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    calendar = _ask(fetch, CALENDAR, user=user)["contributionsCollection"]["contributionCalendar"]
     return {
         "total": calendar["totalContributions"],
         "days": [[day["date"], day["contributionCount"]] for week in calendar["weeks"] for day in week["contributionDays"]],
@@ -65,39 +72,69 @@ def _pages(fetch, path):
         page += 1
 
 
-def _commits(fetch, repo, config, today):
+def _commits(fetch, repo, config, today, by=""):
     """直近 365 日に、既定のブランチに入ったコミットの数。数え方は org-stats と同じ:
-    マージと、bot・AI のアカウントが作成者のものは数えず、アカウントに結びつかないものは数える。"""
+    マージと、bot・AI のアカウントが作成者のものは数えず、アカウントに結びつかないものは数える。
+    by を渡すと、その人が作成者のものだけを数える。"""
     since = today - timedelta(days=364)
     start = datetime(since.year, since.month, since.day, tzinfo=JST).astimezone(timezone.utc)
     skip = {name.lower() for name in config["exclude_accounts"]}
     count = 0
-    try:
-        for commit in _pages(fetch, f"/repos/{repo}/commits?since={start:%Y-%m-%dT%H:%M:%SZ}"):
-            author = commit["author"]
-            if len(commit["parents"]) > 1 or author and (author.get("type") == "Bot" or author["login"].lower() in skip):
-                continue
-            day = datetime.fromisoformat(commit["commit"]["author"]["date"].replace("Z", "+00:00")).astimezone(JST).date()
-            count += since <= day <= today
-    except Unreadable as reason:
-        if str(reason) != "HTTP 409":  # 409 は空のリポジトリ
-            raise
+    for commit in _pages(fetch, f"/repos/{repo}/commits?since={start:%Y-%m-%dT%H:%M:%SZ}" + (f"&author={by}" if by else "")):
+        author = commit["author"]
+        if len(commit["parents"]) > 1 or author and (author.get("type") == "Bot" or author["login"].lower() in skip):
+            continue
+        day = datetime.fromisoformat(commit["commit"]["author"]["date"].replace("Z", "+00:00")).astimezone(JST).date()
+        count += since <= day <= today
     return count
 
 
-def top_repos(fetch, config, today=None):
-    """カードにする公開リポジトリ。star の多い順、同じならコミットの多い順、それも同じなら A-Z。"""
-    today = today or datetime.now(JST).date()
-    found = [
-        {
-            "name": repo["name"], "url": repo["html_url"], "about": (repo["description"] or "").strip(),
-            "language": repo["language"] or "", "stars": repo["stargazers_count"], "forks": repo["forks_count"],
-            "commits": _commits(fetch, repo["full_name"], config, today),
+def _ask(fetch, query, **variables):
+    answer = fetch("/graphql", {"query": query, "variables": variables})
+    if answer.get("errors"):
+        raise Unreadable("GraphQL のエラー")
+    return answer["data"]["user"]
+
+
+def _joined(fetch, user):
+    """これまでにコミットか PR をした、公開リポジトリの名前。年ごとに聞いて全部を合わせる。"""
+    names = set()
+    for year in _ask(fetch, YEARS, user=user)["contributionsCollection"]["contributionYears"]:
+        got = _ask(fetch, JOINED, user=user, start=f"{year}-01-01T00:00:00Z", end=f"{year}-12-31T23:59:59Z")["contributionsCollection"]
+        names |= {
+            row["repository"]["nameWithOwner"]
+            for rows in got.values() for row in rows if not row["repository"]["isPrivate"]
         }
-        for repo in _pages(fetch, f"/users/{config['user']}/repos?type=owner")
-        if not repo["private"] and not repo["fork"] and repo["full_name"] not in config["exclude_repos"]
-    ]
-    return sorted(found, key=lambda repo: (-repo["stars"], -repo["commits"], repo["name"].lower()))[: config["cards"]]
+    return names
+
+
+def candidates(fetch, config, today=None):
+    """関わっている公開リポジトリの全部を、star の多い順、同じならコミットの多い順、それも同じなら A-Z で返す。
+
+    本人のもの（フォークは除く）、org のもの、本人のコミットが既定のブランチに入っている他の人のもの。
+    他の人のものは、コミットの数を本人の分だけにする。
+    """
+    today, user = today or datetime.now(JST).date(), config["user"]
+    skip = {name.lower() for name in config["exclude_repos"]}
+    found = {repo["full_name"]: repo for repo in _pages(fetch, f"/users/{user}/repos?type=owner")}
+    for org in config["orgs"]:
+        found |= {repo["full_name"]: repo for repo in _pages(fetch, f"/orgs/{org}/repos?type=public")}
+    home = {name.lower() for name in (user, *config["orgs"])}
+    for name in sorted(_joined(fetch, user) | set(config["extra_repos"])):
+        if name.split("/")[0].lower() not in home and fetch(f"/repos/{name}/commits?author={user}&per_page=1"):
+            found[name] = fetch(f"/repos/{name}")
+    rows = []
+    for name, repo in found.items():
+        mine = name.split("/")[0].lower() in home
+        if repo["private"] or name.lower() in skip or mine and repo["fork"]:
+            continue
+        rows.append({
+            "name": repo["name"] if repo["owner"]["login"] == user else name,
+            "url": repo["html_url"], "about": (repo["description"] or "").strip(), "language": repo["language"] or "",
+            "stars": repo["stargazers_count"], "forks": repo["forks_count"],
+            "commits": _commits(fetch, name, config, today, by="" if mine else user),
+        })
+    return sorted(rows, key=lambda row: (-row["stars"], -row["commits"], row["name"].lower()))
 
 
 def _add(fetch, path, config, sizes, need_private):

@@ -25,6 +25,11 @@ def rows(repo):
     return len(_lines(repo, *WIDE))
 
 
+def key(repo):
+    """画像の名前。"""
+    return "card-" + repo["name"].lower().replace("/", "-")
+
+
 def label(repo):
     return f"{repo['name']}: {repo['about']}" if repo["about"] else repo["name"]
 

@@ -18,6 +18,7 @@ from .svg import WIDE_DARK
 
 ROOT = Path(__file__).resolve().parent.parent
 SAVED = ROOT / "assets/languages.json"  # 最後に全部を読めたときの比率。読めない日はこれを使う
+SAVED_REPOS = ROOT / "assets/repos.json"  # 最後に読めたときのカード
 
 
 def build(portfolio, numbers, repos, config):
@@ -33,7 +34,7 @@ def build(portfolio, numbers, repos, config):
     add("stats", stats, numbers, portfolio.accent)
     rows = max((cards.rows(repo) for repo in repos), default=0)  # PC では左右に並ぶので高さをそろえる
     for repo in repos:
-        name = f"card-{repo['name'].lower()}"
+        name = cards.key(repo)
         files[f"{name}-wide.svg"] = cards.wide(repo, rows)
         files[f"{name}-wide-dark.svg"] = cards.wide(repo, rows, WIDE_DARK)
         files[f"{name}-narrow.svg"] = cards.narrow(repo)
@@ -42,7 +43,22 @@ def build(portfolio, numbers, repos, config):
     return files, page.block(portfolio, repos, header.label(portfolio), stats.label(numbers), config)
 
 
-def write(files, block, numbers):
+def pick(fetch, config):
+    """カードにする上位のリポジトリ。読めなかった日は、前回のカードのまま。"""
+    try:
+        rows = github.candidates(fetch, config)
+    except github.Unreadable as reason:
+        if not SAVED_REPOS.exists():
+            raise
+        print(f"::warning::リポジトリを読めなかったので、カードは前回のままにします（{reason}）")
+        return json.loads(SAVED_REPOS.read_text(encoding="utf-8"))
+    for row in rows[:12]:
+        print(f"候補: star {row['stars']}, fork {row['forks']}, commit {row['commits']}, {row['name']}")
+    print("cards:", json.dumps(rows[: config["cards"]], ensure_ascii=False, separators=(",", ":")))
+    return rows[: config["cards"]]
+
+
+def write(files, block, numbers, repos):
     readme, assets = ROOT / "README.md", ROOT / "assets"
     text = page.replace(readme.read_text(encoding="utf-8"), block)
     # ここまで失敗しなかったときだけ書き込む
@@ -53,6 +69,7 @@ def write(files, block, numbers):
     for name, svg in files.items():
         (assets / name).write_text(svg, encoding="utf-8")
     SAVED.write_text(json.dumps(numbers["languages"], ensure_ascii=False) + "\n", encoding="utf-8")
+    SAVED_REPOS.write_text(json.dumps(repos, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     readme.write_text(text, encoding="utf-8")
 
 
@@ -68,11 +85,10 @@ def main():
         "today": datetime.now(github.JST).date().isoformat(),
         "update_time_label": config["update_time_label"],
     }
-    repos = github.top_repos(clients["public"], config)
-    print("cards:", json.dumps(repos, ensure_ascii=False, separators=(",", ":")))
+    repos = pick(clients["public"], config)
     print("numbers:", json.dumps(numbers, separators=(",", ":")))  # どれもページに出る数字
     files, block = build(portfolio, numbers, repos, config)
-    write(files, block, numbers)
+    write(files, block, numbers, repos)
     print(f"{len(files)} 枚の画像と README.md を書き出しました")
 
 
