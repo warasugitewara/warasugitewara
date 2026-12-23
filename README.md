@@ -19,4 +19,4 @@
 
 <p align="center"><img src="https://count.getloli.com/get/@:Warasugi-777?theme=moebooru" height="64" alt="Visitor count"></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/closing-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/closing-light.svg" alt="close the world, ɟxɘn ɘ⑁ɟ nɘqo"></picture><br><sub><a href="https://x.com/1041uuu/status/1161923643238039552">Icon by 1041uuu</a></sub></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/closing-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/closing-light.svg" alt="close the world, open the nExt"></picture><br><sub><a href="https://x.com/1041uuu/status/1161923643238039552">Icon by 1041uuu</a></sub></p>

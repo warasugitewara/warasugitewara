@@ -57,7 +57,7 @@
 - 枚数、除くもの、右下の一言（`corner_note`、空にすると消える）: `config.json`
 - リンクの行: `config.json` の `links`
 - 目印（`portfolio:start` と `portfolio:end`）の外側: `README.md` を直接直す
-- いちばん下の 1 行: `closing.py`
+- いちばん下の 2 行（下の行は左右を裏返したもの）: `closing.py`
 
 ```sh
 PORTFOLIO_DIR=../Portfolio python3 -m unittest discover -s generator/tests -t .
