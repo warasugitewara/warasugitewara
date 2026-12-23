@@ -10,11 +10,21 @@
 |---|---|
 | 名前・作っているもの | Portfolio の `profile.json`（`skip_bio` の語を含む部分は出さない） |
 | 右上のランプと台数 | Portfolio の `infrastructure.json`（1 つが CT / VM 1 台。灰色は停止中） |
-| 作品のカード | Portfolio の `featured.json` の上から 4 件（`skip_projects` は除く） |
+| リポジトリのカード | GitHub の公開リポジトリから上位 4 件（下の「カードの選び方」） |
+| Play in your browser | Portfolio の `featured.json` の `demo` |
 | 1 年の動き | GitHub の contributions。直近 7 日の合計を線にしたもの |
 | 言語の比率 | 本人と org のリポジトリ（フォークは除く）を合計したバイト数 |
 
 学校・住んでいるところ・自己紹介の文は、Portfolio にあっても読みません（`tests/` で確かめています）。
+
+## カードの選び方
+
+[org-stats](https://github.com/Poteto-Groove/org-stats) と同じです。フォークとこのリポジトリは除き、
+star の多い順、同じならコミットの多い順、それも同じなら A-Z で並べます。
+
+- 説明は各リポジトリの About をそのまま使います（空なら名前だけ）
+- star と fork は、1 つでもあるときだけ数字が出ます
+- コミットは、直近 365 日に既定のブランチへ入ったもの。マージと、bot・AI のアカウント（`exclude_accounts`）が作成者のものは数えません
 
 ## 言語に private と org を含める鍵
 
@@ -32,7 +42,8 @@
 
 ## 直したいとき
 
-- 文章・作品・台数: Portfolio 側を直す
+- カードの説明: 各リポジトリの About を直す
+- 名前の下の文・台数: Portfolio 側を直す
 - 枚数、除くもの、右下の一言（`corner_note`、空にすると消える）: `config.json`
 - 目印（`portfolio:start` と `portfolio:end`）の外側: `README.md` を直接直す
 - いちばん下の 1 行: `closing.py`
@@ -46,6 +57,6 @@ Python の標準ライブラリだけで動きます。
 
 ## 文字
 
-`glyphs.json` は [白源 (HackGen)](https://github.com/yuru7/HackGen) v2.10.0 の Regular と Bold から、
-英数字と記号の輪郭だけを取り出して形式を変えた派生物です（`build_glyphs.py`）。白源そのものではなく、
+`glyphs.json.gz` は [白源 (HackGen)](https://github.com/yuru7/HackGen) v2.10.0 の Regular と Bold から、
+使う文字（Regular は JIS X 0208 まで）の輪郭だけを取り出して形式を変えた派生物です（`build_glyphs.py`）。白源そのものではなく、
 このファイルも同じ SIL Open Font License 1.1 で配布します。ライセンス文は `licenses/` にあります。

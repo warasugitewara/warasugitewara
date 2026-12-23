@@ -6,9 +6,9 @@
   "corner_note": "the net is vast",
   "update_time_label": "~06:00 JST",
   "cards": 4,
-  "skip_projects": ["homelab", "portfolio"],
   "skip_bio": ["engineer", "enthusiast"],
   "languages": 5,
   "exclude_repos": ["warasugitewara/warasugitewara"],
-  "exclude_languages": []
+  "exclude_languages": [],
+  "exclude_accounts": ["claude", "Copilot", "copilot-swe-agent"]
 }

@@ -1,5 +1,7 @@
 """SVG の部品。README の画像からは外部フォントを読めないので、文字はすべて図形で描く。"""
+import gzip
 import json
+import re
 from functools import lru_cache
 from html import escape
 from pathlib import Path
@@ -12,7 +14,7 @@ WIDE_DARK, WIDE_LIGHT, NARROW = 0.42, 0.9, 0.88
 
 @lru_cache(maxsize=None)
 def _glyphs():
-    return json.loads((Path(__file__).parent / "glyphs.json").read_text(encoding="utf-8"))
+    return json.loads(gzip.decompress((Path(__file__).parent / "glyphs.json.gz").read_bytes()))
 
 
 def clean(text):
@@ -48,17 +50,18 @@ def fit(text, room, size, face="400"):
 
 
 def wrap(text, room, size, most):
-    """単語の切れ目で折り返す。most 行に入らない分は … にする。"""
-    lines = [""]
-    for word in clean(text).split():
-        trial = f"{lines[-1]} {word}".strip()
-        if lines[-1] and measure(trial, size) > room:
-            lines.append(word)
-        else:
-            lines[-1] = trial
+    """幅で折り返す。英単語の途中と、句読点の前では切らない。most 行に入らない分は … にする。"""
+    lines, line = [], ""
+    for piece in re.findall(r"[!-~]+|\s+|[^\s!-~][、。，．」』）・ー]*", clean(text)):
+        if line and measure((line + piece).rstrip(), size) > room:
+            lines.append(line.rstrip())
+            line = ""
+        line += piece if line else piece.lstrip()
+    if line.strip():
+        lines.append(line.rstrip())
     if len(lines) > most:
-        lines = lines[:most - 1] + [" ".join(lines[most - 1:])]
-    return [fit(line, room, size) for line in lines if line]
+        lines = lines[:most - 1] + ["".join(lines[most - 1:])]
+    return [fit(line, room, size) for line in lines]
 
 
 def slab(width, height, density):

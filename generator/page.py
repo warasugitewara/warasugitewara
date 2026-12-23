@@ -1,7 +1,7 @@
 """README.md のうち、目印の間だけを書き換える。外側は手で直したものがそのまま残る。"""
 from html import escape
 
-from .cards import name_of
+from .cards import label as cards_label
 
 START = "<!-- portfolio:start 自動更新。ここから portfolio:end までは generator が書き換えます -->"
 END = "<!-- portfolio:end -->"
@@ -22,16 +22,10 @@ def _link(url, text):
     return f'<a href="{escape(url)}">{text}</a>'
 
 
-def block(portfolio, projects, header_label, stats_label, config):
+def block(portfolio, repos, header_label, stats_label, config):
     site, assets, full = config["site"], config["assets_url"], ' width="100%"'
-    cards = "\n".join(
-        _link(
-            f"{site}/en{p['link']}" if p["link"].startswith("/") else p["link"],
-            _picture(assets, f"card-{p['id']}", f"{name_of(p)}: {p['tagline']}"),
-        )
-        for p in projects
-    )
-    playable = "&emsp;".join(_link(p["demo"], escape(name_of(p))) for p in portfolio.featured if p.get("demo"))
+    cards = "\n".join(_link(r["url"], _picture(assets, f"card-{r['name'].lower()}", cards_label(r))) for r in repos)
+    playable = "&emsp;".join(_link(url, escape(name)) for name, url in portfolio.demos)
     return "\n\n".join([
         START,
         f'<p align="center">{_link(site, _picture(assets, "header", header_label, full))}</p>',

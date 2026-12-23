@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
 
-from generator import github, page, stats, svg
+from generator import cards, github, page, stats, svg
 from generator.__main__ import ROOT, build
 from generator.portfolio import Portfolio
 
@@ -22,13 +22,17 @@ NUMBERS = {
     "today": "2026-12-24",
     "update_time_label": "~06:00 JST",
 }
+REPOS = [
+    {"name": "Some-Game", "url": "https://github.com/u/Some-Game", "about": "ブラウザで遊ぶ <放置> ゲーム & 工場。", "language": "TypeScript", "stars": 1200, "forks": 0, "commits": 9},
+    {"name": "no-about", "url": "https://github.com/u/no-about", "about": "", "language": "", "stars": 0, "forks": 0, "commits": 0},
+]
 
 
 class WithPortfolio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.portfolio = Portfolio(SOURCE, CONFIG)
-        cls.files, cls.block = build(cls.portfolio, NUMBERS, CONFIG)
+        cls.files, cls.block = build(cls.portfolio, NUMBERS, REPOS, CONFIG)
 
     def test_every_image_is_valid_and_loads_nothing(self):
         for name, text in self.files.items():
@@ -48,18 +52,46 @@ class WithPortfolio(unittest.TestCase):
         for words in hidden:
             self.assertFalse(words in readme or words in labels, words)
 
-    def test_nothing_is_cut_with_an_ellipsis(self):
-        for project in self.portfolio.shown:
-            for room, size, most in ((416 - 44, 13, 2), (390 - 44, 14, 3)):
-                self.assertFalse(svg.wrap(project["tagline"], room, size, most)[-1].endswith("…"), project["id"])
-
 
 class Parts(unittest.TestCase):
     def test_weekly_adds_up_seven_days(self):
         days = [[f"2026-01-{i:02}", 1] for i in range(1, 11)]
         self.assertEqual([value for _, value in stats.weekly(days)], [7, 7, 7, 7])
 
-    CONFIG = {"user": "u", "orgs": ["o"], "exclude_repos": ["u/u"], "exclude_languages": ["HTML"], "languages": 5}
+    def test_japanese_about_keeps_every_character(self):
+        about = "ブラウザで遊ぶ放置・クリッカーゲーム。地下へ掘り進めながら、機械を並べて工場を大きくしていきます。"
+        self.assertEqual("".join(svg.wrap(about, 372, 13, 3)), about)
+
+    def test_repos_are_picked_like_org_stats(self):
+        def repo(name, stars=0, **more):
+            return {"name": name, "full_name": f"u/{name}", "html_url": f"https://github.com/u/{name}", "description": None,
+                    "language": "Java", "stargazers_count": stars, "forks_count": 0, "private": False, "fork": False, **more}
+
+        def commit(day, login="u", kind="User", parents=1):
+            author = login and {"login": login, "type": kind}
+            return {"author": author, "parents": [{}] * parents, "commit": {"author": {"date": f"{day}T00:00:00Z"}}}
+
+        history = {
+            "star": [], "two": [commit("2026-12-01"), commit("2026-12-02", login=None)],
+            "Alpha": [commit("2026-12-01")], "beta": [commit("2026-12-01")],
+            "noise": [commit("2026-12-01", "Claude"), commit("2026-12-01", "x", "Bot"), commit("2026-12-01", parents=2), commit("2025-01-01")],
+        }
+        listing = [repo(name) for name in ("noise", "beta", "Alpha", "two")] + [
+            repo("star", 1), repo("copy", 9, fork=True), repo("secret", 9, private=True), repo("u", 9)]
+
+        def fetch(path):
+            return listing if path.startswith("/users/") else history[path.split("/")[3]]
+
+        got = github.top_repos(fetch, self.CONFIG | {"cards": 9}, date(2026, 12, 24))
+        self.assertEqual([(r["name"], r["commits"]) for r in got], [("star", 0), ("two", 2), ("Alpha", 1), ("beta", 1), ("noise", 0)])
+
+    def test_zero_stars_and_forks_are_not_drawn(self):
+        self.assertNotIn(cards.STAR, cards.narrow(REPOS[1]))
+        self.assertNotIn(cards.FORK, cards.narrow(REPOS[0]))
+        self.assertIn(cards.STAR, cards.narrow(REPOS[0]))
+
+    CONFIG = {"user": "u", "orgs": ["o"], "exclude_repos": ["u/u"], "exclude_languages": ["HTML"], "languages": 5,
+              "exclude_accounts": ["claude"]}
 
     @staticmethod
     def client(listing, sizes):

@@ -18,8 +18,8 @@ class Portfolio:
         # 自称の肩書きにあたる部分は出さず、作っているものだけを残す
         parts = [part.strip() for part in profile["bio"].split("|")]
         self.bio = [part for part in parts if not any(word in part.lower() for word in config["skip_bio"])]
-        self.featured = self._data("featured")["featured"]
-        self.shown = [p for p in self.featured if p["id"] not in config["skip_projects"]][: config["cards"]]
+        # ブラウザで触れるもの。[(名前, URL)]
+        self.demos = [(p["title"].split(" — ")[0], p["demo"]) for p in self._data("featured")["featured"] if p.get("demo")]
         self.nodes = [
             {
                 "name": node["name"],

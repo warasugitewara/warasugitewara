@@ -1,4 +1,4 @@
-"""GitHub から、草と言語の数字を集める。
+"""GitHub から、草・リポジトリ・言語の数字を集める。
 
 言語は、本人と org のリポジトリを private も含めて合計する。外へ出すのは合計した比率だけで、
 リポジトリの名前や内訳は、返り値にもログにもエラー文にも入れない（ログも公開されるため）。
@@ -55,7 +55,7 @@ def contributions(fetch, user):
     }
 
 
-def _repos(fetch, path):
+def _pages(fetch, path):
     page = 1
     while True:
         items = fetch(f"{path}&per_page=100&page={page}")
@@ -65,9 +65,44 @@ def _repos(fetch, path):
         page += 1
 
 
+def _commits(fetch, repo, config, today):
+    """直近 365 日に、既定のブランチに入ったコミットの数。数え方は org-stats と同じ:
+    マージと、bot・AI のアカウントが作成者のものは数えず、アカウントに結びつかないものは数える。"""
+    since = today - timedelta(days=364)
+    start = datetime(since.year, since.month, since.day, tzinfo=JST).astimezone(timezone.utc)
+    skip = {name.lower() for name in config["exclude_accounts"]}
+    count = 0
+    try:
+        for commit in _pages(fetch, f"/repos/{repo}/commits?since={start:%Y-%m-%dT%H:%M:%SZ}"):
+            author = commit["author"]
+            if len(commit["parents"]) > 1 or author and (author.get("type") == "Bot" or author["login"].lower() in skip):
+                continue
+            day = datetime.fromisoformat(commit["commit"]["author"]["date"].replace("Z", "+00:00")).astimezone(JST).date()
+            count += since <= day <= today
+    except Unreadable as reason:
+        if str(reason) != "HTTP 409":  # 409 は空のリポジトリ
+            raise
+    return count
+
+
+def top_repos(fetch, config, today=None):
+    """カードにする公開リポジトリ。star の多い順、同じならコミットの多い順、それも同じなら A-Z。"""
+    today = today or datetime.now(JST).date()
+    found = [
+        {
+            "name": repo["name"], "url": repo["html_url"], "about": (repo["description"] or "").strip(),
+            "language": repo["language"] or "", "stars": repo["stargazers_count"], "forks": repo["forks_count"],
+            "commits": _commits(fetch, repo["full_name"], config, today),
+        }
+        for repo in _pages(fetch, f"/users/{config['user']}/repos?type=owner")
+        if not repo["private"] and not repo["fork"] and repo["full_name"] not in config["exclude_repos"]
+    ]
+    return sorted(found, key=lambda repo: (-repo["stars"], -repo["commits"], repo["name"].lower()))[: config["cards"]]
+
+
 def _add(fetch, path, config, sizes, need_private):
     """path で並ぶリポジトリの言語を sizes に足す。"""
-    repos = [repo for repo in _repos(fetch, path) if not repo["fork"]]
+    repos = [repo for repo in _pages(fetch, path) if not repo["fork"]]
     # 権限の足りない鍵はエラーにならず、公開の分だけを返してくる。それを全部だと思わないように確かめる
     if need_private and not any(repo["private"] for repo in repos):
         raise Unreadable("private が読めません")
