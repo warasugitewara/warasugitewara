@@ -19,9 +19,10 @@ from .svg import WIDE_DARK
 ROOT = Path(__file__).resolve().parent.parent
 SAVED = ROOT / "assets/languages.json"  # 最後に全部を読めたときの比率。読めない日はこれを使う
 SAVED_REPOS = ROOT / "assets/repos.json"  # 最後に読めたときのカード
+SAVED_AVATAR = ROOT / "assets/avatar.txt"  # 最後に読めたときのアイコン（data URI）
 
 
-def build(portfolio, numbers, repos, config):
+def build(portfolio, numbers, repos, avatar, config):
     """{ファイル名: SVG} と、README の自動更新部分を返す。"""
     files = {}
 
@@ -30,7 +31,7 @@ def build(portfolio, numbers, repos, config):
         files[f"{name}-wide-dark.svg"] = module.wide(*args, density=WIDE_DARK)
         files[f"{name}-narrow.svg"] = module.narrow(*args)
 
-    add("header", header, portfolio, config["corner_note"])
+    add("header", header, portfolio, config["corner_note"], avatar)
     add("stats", stats, numbers, portfolio.accent)
     rows = max((cards.rows(repo) for repo in repos), default=0)  # PC では左右に並ぶので高さをそろえる
     for repo in repos:
@@ -58,7 +59,16 @@ def pick(fetch, config):
     return rows[: config["cards"]]
 
 
-def write(files, block, numbers, repos):
+def icon(fetch, config):
+    """名前の横に出すアイコン。読めなかった日は前回のまま。"""
+    try:
+        return github.avatar(fetch, config["user"])
+    except github.Unreadable as reason:
+        print(f"::warning::アイコンを読めなかったので、前回のままにします（{reason}）")
+        return SAVED_AVATAR.read_text(encoding="utf-8").strip() if SAVED_AVATAR.exists() else None
+
+
+def write(files, block, numbers, repos, avatar):
     readme, assets = ROOT / "README.md", ROOT / "assets"
     text = page.replace(readme.read_text(encoding="utf-8"), block)
     # ここまで失敗しなかったときだけ書き込む
@@ -70,6 +80,8 @@ def write(files, block, numbers, repos):
         (assets / name).write_text(svg, encoding="utf-8")
     SAVED.write_text(json.dumps(numbers["languages"], ensure_ascii=False) + "\n", encoding="utf-8")
     SAVED_REPOS.write_text(json.dumps(repos, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if avatar:
+        SAVED_AVATAR.write_text(avatar + "\n", encoding="utf-8")
     readme.write_text(text, encoding="utf-8")
 
 
@@ -86,9 +98,10 @@ def main():
         "update_time_label": config["update_time_label"],
     }
     repos = pick(clients["public"], config)
+    avatar = icon(clients["public"], config)
     print("numbers:", json.dumps(numbers, separators=(",", ":")))  # どれもページに出る数字
-    files, block = build(portfolio, numbers, repos, config)
-    write(files, block, numbers, repos)
+    files, block = build(portfolio, numbers, repos, avatar, config)
+    write(files, block, numbers, repos, avatar)
     print(f"{len(files)} 枚の画像と README.md を書き出しました")
 
 

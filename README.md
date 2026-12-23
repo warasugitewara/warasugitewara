@@ -11,11 +11,11 @@
 
 <p align="center"><picture><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/stats-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/stats-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/stats-wide.svg" width="100%" alt="2,103 contributions in the last year. Languages: TypeScript 47.6%, Python 15.9%, Java 14.9%, Kotlin 11.2%, CSS 2.6%"></picture></p>
 
-<p align="center"><sub>Play in your browser:&emsp;<a href="https://tango.warasugi.com">Tango</a>&emsp;<a href="https://warasugitewara.github.io/Underground-factory/">Underground Factory</a>&emsp;<a href="https://ec2.warasugi.com">Easy Cities 2D</a></sub></p>
+<p align="center">Play in your browser:&emsp;<a href="https://warasugitewara.github.io/Underground-factory/">Underground&nbsp;Factory</a>&emsp;<a href="https://ec2.warasugi.com">Easy&nbsp;Cities&nbsp;2D</a></p>
+
+<p align="center"><a href="https://portfolio.warasugi.com">Portfolio</a>&emsp;<a href="https://portfolio.warasugi.com/en/infrastructure">Homelab</a>&emsp;<a href="https://tango.warasugi.com">Tango</a>&emsp;<a href="https://status.warasugi.com/">Status</a>&emsp;<a href="https://discord.com/users/811515262238064640">Discord</a></p>
 
 <!-- portfolio:end -->
-
-<p align="center"><a href="https://portfolio.warasugi.com">Portfolio</a>&emsp;<a href="https://portfolio.warasugi.com/en/infrastructure">Homelab</a>&emsp;<a href="https://status.warasugi.com/">Status</a>&emsp;<a href="https://discord.com/users/811515262238064640">Discord</a></p>
 
 <p align="center"><img src="https://count.getloli.com/get/@:Warasugi-777?theme=moebooru" height="64" alt="Visitor count"></p>
 

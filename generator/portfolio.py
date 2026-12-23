@@ -18,8 +18,12 @@ class Portfolio:
         # 自称の肩書きにあたる部分は出さず、作っているものだけを残す
         parts = [part.strip() for part in profile["bio"].split("|")]
         self.bio = [part for part in parts if not any(word in part.lower() for word in config["skip_bio"])]
-        # ブラウザで触れるもの。[(名前, URL)]
-        self.demos = [(p["title"].split(" — ")[0], p["demo"]) for p in self._data("featured")["featured"] if p.get("demo")]
+        # ブラウザで触れるもの。[(名前, URL)]。ボタンが「Play …」のものはゲーム、それ以外は道具
+        demos = [p for p in self._data("featured")["featured"] if p.get("demo")]
+        named = lambda play: [
+            (p["title"].split(" — ")[0], p["demo"]) for p in demos if p.get("demo_label", "").lower().startswith("play") == play
+        ]
+        self.games, self.apps = named(True), named(False)
         self.nodes = [
             {
                 "name": node["name"],

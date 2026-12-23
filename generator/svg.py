@@ -72,6 +72,38 @@ def slab(width, height, density):
     )
 
 
+@lru_cache(maxsize=None)
+def _icons():
+    return json.loads((Path(__file__).parent / "icons.json").read_text(encoding="utf-8"))
+
+
+def _sinks(color):
+    """板の黒に沈んで見えない色か（コントラスト比 3 未満）。"""
+    parts = [int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.1
+
+
+STEAM = (
+    "@media (prefers-reduced-motion:no-preference){.s{animation:s 3.2s ease-in-out infinite}}"
+    "@keyframes s{0%{opacity:0;transform:translateY(1.6px)}45%{opacity:1}100%{opacity:0;transform:translateY(-1.6px)}}"
+)
+
+
+def icon(language, x, y, size):
+    """言語のアイコン。icons.json に無い言語は頭文字にする。"""
+    if language not in _icons():
+        mark = clean(language)[:1].upper()
+        letter = size * 0.9
+        return draw(mark, x + (size - measure(mark, letter, "700")) / 2, y + size * 0.82, letter, MUTED, "700")
+    color, path, *steam = _icons()[language]
+    puffs = "".join(f'<path class="s" style="animation-delay:{-1.3 * i:.1f}s" d="{puff}"/>' for i, puff in enumerate(steam))
+    return (
+        f'<g fill="{TEXT if _sinks(color) else "#" + color}" transform="translate({x:.2f} {y:.2f}) scale({size / 24:.4f})">'
+        f'<path d="{path}"/>{puffs}</g>'
+    )
+
+
 def rect(x, y, w, h, fill, extra=""):
     return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="{fill}"{extra}/>'
 

@@ -22,16 +22,22 @@ def _link(url, text):
     return f'<a href="{escape(url)}">{text}</a>'
 
 
+def _row(links):
+    """名前の途中では折り返さない。"""
+    return "&emsp;".join(_link(url, escape(name).replace(" ", "&nbsp;")) for name, url in links)
+
+
 def block(portfolio, repos, header_label, stats_label, config):
     site, assets, full = config["site"], config["assets_url"], ' width="100%"'
     grid = "\n".join(_link(r["url"], _picture(assets, cards.key(r), cards.label(r))) for r in repos)
-    playable = "&emsp;".join(_link(url, escape(name)) for name, url in portfolio.demos)
+    links = [row for entry in config["links"] for row in (portfolio.apps if entry == "apps" else [entry])]
     return "\n\n".join([
         START,
         f'<p align="center">{_link(site, _picture(assets, "header", header_label, full))}</p>',
         f'<p align="center">\n{grid}\n</p>',
         f'<p align="center">{_picture(assets, "stats", stats_label, full)}</p>',
-        f'<p align="center"><sub>Play in your browser:&emsp;{playable}</sub></p>' if playable else "",
+        f'<p align="center">Play in your browser:&emsp;{_row(portfolio.games)}</p>' if portfolio.games else "",
+        f'<p align="center">{_row(links)}</p>',
         END,
     ])
 
