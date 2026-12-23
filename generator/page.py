@@ -11,38 +11,35 @@ def _picture(assets, name, alt, size=""):
     url = f"{assets}/{name}"
     return (
         "<picture>"
-        f'<source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="{url}-narrow-dark.svg">'
-        f'<source media="(max-width: 640px)" srcset="{url}-narrow-light.svg">'
+        f'<source media="(max-width: 640px)" srcset="{url}-narrow.svg">'
         f'<source media="(prefers-color-scheme: dark)" srcset="{url}-wide-dark.svg">'
-        f'<img src="{url}-wide-light.svg"{size} alt="{escape(alt)}">'
+        f'<img src="{url}-wide.svg"{size} alt="{escape(alt)}">'
         "</picture>"
     )
 
 
-def _absolute(link, site):
-    return f"{site}/en{link}" if link.startswith("/") else link
+def _link(url, text):
+    return f'<a href="{escape(url)}">{text}</a>'
 
 
-def block(portfolio, projects, hero_label, config):
-    site, assets = config["site"], config["assets_url"]
-    link = lambda url, text: f'<a href="{escape(url)}">{text}</a>'
+def block(portfolio, projects, header_label, stats_label, config):
+    site, assets, full = config["site"], config["assets_url"], ' width="100%"'
     cards = "\n".join(
-        link(_absolute(p["link"], site), _picture(assets, f"card-{p['id']}", f"{name_of(p)}: {p['tagline']}")) for p in projects
+        _link(
+            f"{site}/en{p['link']}" if p["link"].startswith("/") else p["link"],
+            _picture(assets, f"card-{p['id']}", f"{name_of(p)}: {p['tagline']}"),
+        )
+        for p in projects
     )
-    playable = "&emsp;".join(link(p["demo"], escape(name_of(p))) for p in portfolio.featured if p.get("demo"))
-    social = portfolio.profile["socials"]
-    places = [(site, "Portfolio"), (f"{site}/en/infrastructure", "Homelab"), (social.get("twitter"), "X"), (social.get("discord"), "Discord")]
-    hero = _picture(assets, "hero", hero_label, ' width="100%"')
-    parts = [
+    playable = "&emsp;".join(_link(p["demo"], escape(name_of(p))) for p in portfolio.featured if p.get("demo"))
+    return "\n\n".join([
         START,
-        f'<p align="center">{link(site, hero)}</p>',
-        f'<p align="center">{escape(portfolio.about["ja"])}<br><sub>{escape(portfolio.about["en"])}</sub></p>',
+        f'<p align="center">{_link(site, _picture(assets, "header", header_label, full))}</p>',
         f'<p align="center">\n{cards}\n</p>',
-        f'<p align="center">{"&emsp;".join(link(url, f"<b>{text}</b>") for url, text in places if url)}'
-        + (f"<br><sub>Play in your browser:&emsp;{playable}</sub>" if playable else "") + "</p>",
+        f'<p align="center">{_picture(assets, "stats", stats_label, full)}</p>',
+        f'<p align="center"><sub>Play in your browser:&emsp;{playable}</sub></p>' if playable else "",
         END,
-    ]
-    return "\n\n".join(parts)
+    ])
 
 
 def replace(page, new_block):

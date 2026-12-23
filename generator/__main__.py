@@ -1,52 +1,73 @@
 """python3 -m generator <Portfolio の場所>
 
-Portfolio のデータから assets/ の SVG と README.md を作り直す。
+Portfolio のデータと GitHub の数字から、assets/ の SVG と README.md を作り直す。
+環境変数:
+  GITHUB_TOKEN     草と、公開の分を読む（Actions の標準のもの）
+  STATS_TOKEN      本人のリポジトリを private も含めて読む
+  STATS_ORG_TOKEN  org のリポジトリを private も含めて読む
 """
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
-from . import cards, closing, hero, page
-from .contributions import daily_counts
+from . import cards, closing, github, header, page, stats
 from .portfolio import Portfolio
+from .svg import WIDE_DARK
 
 ROOT = Path(__file__).resolve().parent.parent
-JST = timezone(timedelta(hours=9))
+SAVED = ROOT / "assets/languages.json"  # 最後に全部を読めたときの比率。読めない日はこれを使う
 
 
-def build(portfolio, config, days, today):
-    """{ファイル名: SVG} と README の自動更新部分を返す。"""
-    projects = portfolio.featured[: config["cards"]]
-    fortune = portfolio.fortunes[today.toordinal() % len(portfolio.fortunes)]
+def build(portfolio, numbers, config):
+    """{ファイル名: SVG} と、README の自動更新部分を返す。"""
     files = {}
-    for theme in ("dark", "light"):
-        files[f"hero-wide-{theme}.svg"] = hero.wide(portfolio, theme, days, fortune, config["corner_note"])
-        files[f"hero-narrow-{theme}.svg"] = hero.narrow(portfolio, theme, days, fortune, config["corner_note"])
-        files[f"closing-{theme}.svg"] = closing.line(portfolio, theme)
-        for project in projects:
-            for shape in (cards.wide, cards.narrow):
-                files[f"card-{project['id']}-{shape.__name__}-{theme}.svg"] = shape(portfolio, theme, project, config["crops"])
-    return files, page.block(portfolio, projects, hero.label(portfolio), config)
+
+    def add(name, module, *args):
+        files[f"{name}-wide.svg"] = module.wide(*args)
+        files[f"{name}-wide-dark.svg"] = module.wide(*args, density=WIDE_DARK)
+        files[f"{name}-narrow.svg"] = module.narrow(*args)
+
+    projects = portfolio.shown
+    add("header", header, portfolio, config["corner_note"])
+    add("stats", stats, numbers, portfolio.accent)
+    for project in projects:
+        add(f"card-{project['id']}", cards, project)
+    for theme in closing.COLORS:
+        files[f"closing-{theme}.svg"] = closing.line(theme)
+    return files, page.block(portfolio, projects, header.label(portfolio), stats.label(numbers), config)
 
 
-def main():
-    config = json.loads((ROOT / "generator/config.json").read_text(encoding="utf-8"))
-    portfolio = Portfolio(sys.argv[1])
-    days = daily_counts(config["user"], os.environ.get("GITHUB_TOKEN"))
-    files, block = build(portfolio, config, days, datetime.now(JST).date())
-    readme = ROOT / "README.md"
+def write(files, block, numbers):
+    readme, assets = ROOT / "README.md", ROOT / "assets"
     text = page.replace(readme.read_text(encoding="utf-8"), block)
     # ここまで失敗しなかったときだけ書き込む
-    assets = ROOT / "assets"
     assets.mkdir(exist_ok=True)
     for old in assets.glob("*.svg"):
         if old.name not in files:
             old.unlink()
     for name, svg in files.items():
         (assets / name).write_text(svg, encoding="utf-8")
+    SAVED.write_text(json.dumps(numbers["languages"], ensure_ascii=False) + "\n", encoding="utf-8")
     readme.write_text(text, encoding="utf-8")
+
+
+def main():
+    config = json.loads((ROOT / "generator/config.json").read_text(encoding="utf-8"))
+    portfolio = Portfolio(sys.argv[1], config)
+    tokens = {"public": "GITHUB_TOKEN", "user": "STATS_TOKEN", "org": "STATS_ORG_TOKEN"}
+    clients = {name: github.client(os.environ[key]) if os.environ.get(key) else None for name, key in tokens.items()}
+    saved = json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else None
+    numbers = {
+        **github.contributions(clients["public"], config["user"]),
+        "languages": github.languages(config, clients, saved),
+        "today": datetime.now(github.JST).date().isoformat(),
+        "update_time_label": config["update_time_label"],
+    }
+    print("numbers:", json.dumps(numbers, separators=(",", ":")))  # どれもページに出る数字
+    files, block = build(portfolio, numbers, config)
+    write(files, block, numbers)
     print(f"{len(files)} 枚の画像と README.md を書き出しました")
 
 

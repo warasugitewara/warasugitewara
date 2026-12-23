@@ -1,10 +1,9 @@
 """glyphs.json を作り直す（使う文字を増やすときだけ使う）。
 
     pip install fonttools
-    python3 generator/build_glyphs.py DotGothic16-Regular.ttf HackGen-Regular.ttf
+    python3 generator/build_glyphs.py HackGen-Regular.ttf HackGen-Bold.ttf
 
-DotGothic16: https://github.com/fontworks-fonts/DotGothic16
-HackGen:     https://github.com/yuru7/HackGen/releases
+HackGen: https://github.com/yuru7/HackGen/releases
 """
 import json
 import sys
@@ -33,7 +32,7 @@ def outlines(path):
     return table
 
 
-fonts = {"pixel": outlines(sys.argv[1]), "body": outlines(sys.argv[2])}
+fonts = {"400": outlines(sys.argv[1]), "700": outlines(sys.argv[2])}
 rows = ",\n".join(
     f'"{name}":{{\n' + ",\n".join(f"{json.dumps(k, ensure_ascii=False)}:{json.dumps(v)}" for k, v in table.items()) + "\n}"
     for name, table in fonts.items()

@@ -1,82 +1,100 @@
 """python3 -m unittest discover -s generator/tests -t .   （Portfolio の場所は環境変数 PORTFOLIO_DIR）"""
+import contextlib
+import io
 import json
 import os
 import re
 import unittest
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
-from generator import cards, hero, page, png, svg
+from generator import github, page, stats, svg
 from generator.__main__ import ROOT, build
 from generator.portfolio import Portfolio
-from generator.svg import clean
 
 SOURCE = Path(os.environ.get("PORTFOLIO_DIR", ROOT.parent / "portfolio"))
 CONFIG = json.loads((ROOT / "generator/config.json").read_text(encoding="utf-8"))
+NUMBERS = {
+    "total": 2106,
+    "days": [[(date(2025, 12, 21) + timedelta(days=i)).isoformat(), i * 7 % 13] for i in range(368)],
+    "languages": {"rows": [["TypeScript", 52.4], ["Jupyter Notebook", 20.0], ["C++", 1.2]], "scope": "all", "date": "2026-12-24"},
+    "today": "2026-12-24",
+    "update_time_label": "~06:00 JST",
+}
 
 
 class WithPortfolio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.portfolio = Portfolio(SOURCE)
+        cls.portfolio = Portfolio(SOURCE, CONFIG)
+        cls.files, cls.block = build(cls.portfolio, NUMBERS, CONFIG)
 
-    def test_every_image_is_valid_and_loads_nothing_from_outside(self):
-        days = [i % 9 for i in range(53 * 7 - 3)]
-        files, _ = build(self.portfolio, CONFIG, days, date(2026, 12, 24))
-        self.assertEqual(len(files), 6 + 4 * CONFIG["cards"])
-        for name, text in files.items():
+    def test_every_image_is_valid_and_loads_nothing(self):
+        for name, text in self.files.items():
             for element in ET.fromstring(text).iter():
-                link = element.get("href", "data:")
-                self.assertTrue(link.startswith("data:"), f"{name}: {link[:60]}")
+                self.assertNotIn(element.tag.split("}")[1], ("image", "script", "foreignObject"), name)
 
-    def test_readme_points_only_at_images_that_exist(self):
-        files, block = build(self.portfolio, CONFIG, None, date(2026, 12, 24))
-        readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), block)
+    def test_readme_points_at_exactly_the_images_that_exist(self):
+        readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), self.block)
         used = set(re.findall(re.escape(CONFIG["assets_url"]) + r"/([\w.-]+\.svg)", readme))
-        self.assertEqual(used, set(files))
+        self.assertEqual(used, set(self.files))
 
-    def test_every_fortune_fits_without_being_cut(self):
-        for fortune in self.portfolio.fortunes:
-            self.assertFalse(svg.wrap(fortune, 446, 13, 2)[-1].endswith("…"), fortune)
-            self.assertFalse(svg.wrap(fortune, 326, 14.5, 4)[-1].endswith("…"), fortune)
+    def test_school_and_titles_never_appear(self):
+        profile = json.loads((SOURCE / "public/data/profile.json").read_text(encoding="utf-8"))
+        hidden = [profile[key] for key in ("school", "school_en") if profile.get(key)] + ["2027", "大学", "degree", "university", "engineer", "enthusiast"]
+        readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), self.block)
+        labels = " ".join(re.findall(r"<title>(.*?)</title>", "".join(self.files.values())))
+        for words in hidden:
+            self.assertFalse(words in readme or words in labels, words)
 
-    def test_the_numbers_are_not_cut(self):
-        labels = [clean(label) for _, label in self.portfolio.stats()]
-        shown = []
-        original, hero.fit = hero.fit, lambda *args: shown.append(original(*args)) or shown[-1]
-        self.addCleanup(setattr, hero, "fit", original)
-        for shape in (hero.wide, hero.narrow):
-            shape(self.portfolio, "dark", None, "")
-        self.assertEqual(shown, labels * 2)
-
-    def test_a_project_without_a_place_in_the_room_gets_the_monitor(self):
-        box = self.portfolio.box_for({"link": "https://example.com/new"})
-        self.assertEqual(box, next(o["box"] for o in self.portfolio.room["objects"] if o["id"] == "monitor"))
-
-    def test_guest_count_ignores_stopped_and_bare_metal(self):
-        self.portfolio.nodes, kept = [
-            {"id": "a", "kind": "pve", "workloads": [
-                {"kind": "lxc", "status": "running"}, {"kind": "qemu", "status": "stopped"}]},
-            {"id": "b", "kind": "baremetal", "workloads": [{"kind": "baremetal", "status": "running"}]},
-        ], self.portfolio.nodes
-        self.addCleanup(setattr, self.portfolio, "nodes", kept)
-        numbers = dict((label, value) for value, label in self.portfolio.stats())
-        self.assertEqual(numbers["Proxmox VE nodes"], "1")
-        self.assertEqual(numbers["CTs & VMs running 24/7"], "1")
+    def test_nothing_is_cut_with_an_ellipsis(self):
+        for project in self.portfolio.shown:
+            for room, size, most in ((416 - 44, 13, 2), (390 - 44, 14, 3)):
+                self.assertFalse(svg.wrap(project["tagline"], room, size, most)[-1].endswith("…"), project["id"])
 
 
 class Parts(unittest.TestCase):
-    def test_png_survives_a_round_trip(self):
-        rows = [bytes((x * 40 + y) % 256 for x in range(9)) for y in range(4)]
-        import base64
-        data = base64.b64decode(png.data_uri((3, 4, rows)).split(",")[1])
-        self.assertEqual(png.read(data), (3, 4, rows))
+    def test_weekly_adds_up_seven_days(self):
+        days = [[f"2026-01-{i:02}", 1] for i in range(1, 11)]
+        self.assertEqual([value for _, value in stats.weekly(days)], [7, 7, 7, 7])
 
-    def test_crop_stays_inside_the_drawing(self):
-        for box in ([0, 0, 10, 10], [470, 250, 10, 6], [337, 85, 88, 56], [0, 0, 400, 10]):
-            x, y, w, h = cards.crop_box(box)
-            self.assertTrue(x >= 0 and y >= 0 and x + w <= 480 and y + h <= 256 and w == h, box)
+    CONFIG = {"user": "u", "orgs": ["o"], "exclude_repos": ["u/u"], "exclude_languages": ["HTML"], "languages": 5}
+
+    @staticmethod
+    def client(listing, sizes):
+        def fetch(path):
+            if path.startswith("/repos/"):
+                return sizes[path.split("/")[3]]
+            return [{"full_name": f"x/{name}", "private": private, "fork": fork} for name, private, fork in listing]
+        return fetch
+
+    def languages(self, user, org, saved=None):
+        public = self.client([("open", False, False)], {"open": {"Lua": 1}})
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            got = github.languages(self.CONFIG, {"user": user, "org": org, "public": public}, saved, "2026-12-24")
+        return got, log.getvalue()
+
+    def test_languages_add_up_own_and_org_with_private(self):
+        user = self.client([("secret-app", True, False), ("copy", False, True)], {"secret-app": {"Kotlin": 30, "HTML": 900}})
+        org = self.client([("a", True, False), ("b", False, False)], {"a": {"Kotlin": 30}, "b": {"Java": 20}})
+        got, log = self.languages(user, org)
+        self.assertEqual(got, {"rows": [["Kotlin", 75.0], ["Java", 25.0]], "scope": "all", "date": "2026-12-24"})
+        self.assertEqual(log, "")
+
+    def test_numbers_stay_when_a_token_stops_working(self):
+        def expired(path):
+            raise github.Unreadable("HTTP 401")
+
+        user = self.client([("secret-app", True, False)], {"secret-app": {"Kotlin": 1}})
+        only_public = self.client([("b", False, False)], {"b": {"Java": 20}})
+        saved = {"rows": [["Kotlin", 75.0]], "scope": "all", "date": "2026-12-20"}
+        for org in (expired, None, only_public):
+            got, log = self.languages(user, org, saved)
+            self.assertEqual(got, saved)
+            self.assertIn("::warning::", log)
+            self.assertNotIn("secret-app", log)
+            self.assertEqual(self.languages(user, org)[0]["scope"], "public")
 
     def test_text_outside_the_markers_is_kept(self):
         text = f"above\n{page.START}\nold\n{page.END}\nbelow\n"

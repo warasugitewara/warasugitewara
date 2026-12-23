@@ -43,6 +43,9 @@ jobs:
       - name: 画像と README を作る
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # 専用の鍵が無いあいだは、前からある METRICS_TOKEN で読めるだけ読む
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN || secrets.METRICS_TOKEN }}
+          STATS_ORG_TOKEN: ${{ secrets.STATS_ORG_TOKEN || secrets.METRICS_TOKEN }}
         run: python3 -m generator portfolio
 
       - uses: actions/upload-artifact@v7
