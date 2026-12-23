@@ -169,11 +169,14 @@ def _add(fetch, path, config, sizes, need_private):
 def _shares(sizes, most):
     whole = sum(sizes.values()) or 1
     ranked = sorted(sizes.items(), key=lambda item: (-item[1], item[0]))[:most]
-    return [[name, round(size * 100 / whole, 1)] for name, size in ranked]
+    rows = [[name, round(size * 100 / whole, 1)] for name, size in ranked]
+    # 見えている数字を足して 100 になるように、残りは引き算で出す
+    other = max(0, round(100 - sum(share for _, share in rows), 1)) if len(sizes) > most else 0
+    return {"rows": rows, "other": other}
 
 
 def languages(config, clients, saved, today=None):
-    """{"rows", "scope", "date"}。clients は {"user", "org", "public"}。
+    """{"rows", "other", "scope", "date"}。clients は {"user", "org", "public"}。
 
     全部を読めたときだけ数字を入れ替える。読めなければ前回の数字のまま、それも無ければ公開の分だけ。
     """
@@ -189,7 +192,7 @@ def languages(config, clients, saved, today=None):
         except Unreadable as reason:
             problems.append(f"{label}: {reason}")
     if not problems:
-        return {"rows": _shares(result, config["languages"]), "scope": "all", "date": today}
+        return {**_shares(result, config["languages"]), "scope": "all", "date": today}
     print(f"::warning::言語の数字を新しくできませんでした（{'、'.join(problems)}）")
     if saved and saved["scope"] == "all":
         return saved
@@ -197,4 +200,4 @@ def languages(config, clients, saved, today=None):
     _add(clients["public"], f"/users/{config['user']}/repos?type=owner", config, result, need_private=False)
     for org in config["orgs"]:
         _add(clients["public"], f"/orgs/{org}/repos?type=public", config, result, need_private=False)
-    return {"rows": _shares(result, config["languages"]), "scope": "public", "date": today}
+    return {**_shares(result, config["languages"]), "scope": "public", "date": today}

@@ -160,8 +160,17 @@ class Parts(unittest.TestCase):
         user = self.client([("secret-app", True, False), ("copy", False, True)], {"secret-app": {"Kotlin": 30, "HTML": 900}})
         org = self.client([("a", True, False), ("b", False, False)], {"a": {"Kotlin": 30}, "b": {"Java": 20}})
         got, log = self.languages(user, org)
-        self.assertEqual(got, {"rows": [["Kotlin", 75.0], ["Java", 25.0]], "scope": "all", "date": "2026-12-24"})
+        self.assertEqual(got, {"rows": [["Kotlin", 75.0], ["Java", 25.0]], "other": 0, "scope": "all", "date": "2026-12-24"})
         self.assertEqual(log, "")
+
+    def test_other_is_what_the_shown_languages_leave(self):
+        got = github._shares({"A": 60, "B": 30, "C": 7, "D": 3}, 2)
+        self.assertEqual(got, {"rows": [["A", 60.0], ["B", 30.0]], "other": 10.0})
+        for languages in (got, {**got, "other": 0}):
+            numbers = {**NUMBERS, "languages": {**NUMBERS["languages"], **languages}}
+            shown = "Other" in stats.label(numbers)
+            self.assertEqual(shown, bool(languages["other"]))
+            self.assertEqual(stats._languages(numbers, "#ffd86b", 0, 0, 200, 30).count('class="r"'), 2 + shown)
 
     def test_numbers_stay_when_a_token_stops_working(self):
         def expired(path):
