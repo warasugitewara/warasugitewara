@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
 
-from generator import cards, github, header, page, stats, svg
+from generator import cards, closing, github, header, page, stats, svg
 from generator.__main__ import ROOT, build
 from generator.portfolio import Portfolio
 
@@ -118,6 +118,12 @@ class Parts(unittest.TestCase):
         got = github.candidates(fetch, self.CONFIG, date(2026, 12, 24))
         self.assertEqual([(r["name"], r["commits"]) for r in got], [
             ("star", 0), ("o/team", 3), ("two", 2), ("Alpha", 1), ("beta", 1), ("x/merged", 1), ("noise", 0)])
+
+    def test_closing_reads_as_plain_words_and_mirrors_the_second_line(self):
+        image = closing.line("dark")
+        self.assertIn("<title>close the world, open the nExt</title>", image)
+        self.assertEqual(image.count("scale(-1 1)"), 1)
+        self.assertIn('alt="close the world, open the nExt"', (ROOT / "README.md").read_text(encoding="utf-8"))
 
     def test_languages_without_an_icon_get_a_letter(self):
         with_icon, letter = svg.icon("Java", 0, 0, 22), svg.icon("Some New Language", 0, 0, 22)
