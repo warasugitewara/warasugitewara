@@ -1,0 +1,155 @@
+"""python3 -m unittest discover -s generator/tests -t .   （Portfolio の場所は環境変数 PORTFOLIO_DIR）"""
+import contextlib
+import io
+import json
+import os
+import re
+import unittest
+import xml.etree.ElementTree as ET
+from datetime import date, timedelta
+from pathlib import Path
+
+from generator import cards, github, page, stats, svg
+from generator.__main__ import ROOT, build
+from generator.portfolio import Portfolio
+
+SOURCE = Path(os.environ.get("PORTFOLIO_DIR", ROOT.parent / "portfolio"))
+CONFIG = json.loads((ROOT / "generator/config.json").read_text(encoding="utf-8"))
+NUMBERS = {
+    "total": 2106,
+    "days": [[(date(2025, 12, 21) + timedelta(days=i)).isoformat(), i * 7 % 13] for i in range(368)],
+    "languages": {"rows": [["TypeScript", 52.4], ["Jupyter Notebook", 20.0], ["C++", 1.2]], "scope": "all", "date": "2026-12-24"},
+    "today": "2026-12-24",
+    "update_time_label": "~06:00 JST",
+}
+REPOS = [
+    {"name": "Some-Game", "url": "https://github.com/u/Some-Game", "about": "ブラウザで遊ぶ <放置> ゲーム & 工場。", "language": "TypeScript", "stars": 1200, "forks": 0, "commits": 9},
+    {"name": "team/no-about", "url": "https://github.com/team/no-about", "about": "", "language": "", "stars": 0, "forks": 0, "commits": 0},
+]
+
+
+class WithPortfolio(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.portfolio = Portfolio(SOURCE, CONFIG)
+        cls.files, cls.block = build(cls.portfolio, NUMBERS, REPOS, CONFIG)
+
+    def test_every_image_is_valid_and_loads_nothing(self):
+        for name, text in self.files.items():
+            for element in ET.fromstring(text).iter():
+                self.assertNotIn(element.tag.split("}")[1], ("image", "script", "foreignObject"), name)
+
+    def test_readme_points_at_exactly_the_images_that_exist(self):
+        readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), self.block)
+        used = set(re.findall(re.escape(CONFIG["assets_url"]) + r"/([\w.-]+\.svg)", readme))
+        self.assertEqual(used, set(self.files))
+
+    def test_school_home_and_titles_never_appear(self):
+        profile = json.loads((SOURCE / "public/data/profile.json").read_text(encoding="utf-8"))
+        hidden = [profile[key] for key in ("school", "school_en", "location", "location_en") if profile.get(key)] + ["2027", "大学", "学生", "degree", "university", "student", "北海道", "Hokkaido", "engineer", "enthusiast"]
+        readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), self.block)
+        labels = " ".join(re.findall(r"<title>(.*?)</title>", "".join(self.files.values())))
+        for words in hidden:
+            self.assertFalse(words in readme or words in labels, words)
+
+
+class Parts(unittest.TestCase):
+    def test_weekly_adds_up_seven_days(self):
+        days = [[f"2026-01-{i:02}", 1] for i in range(1, 11)]
+        self.assertEqual([value for _, value in stats.weekly(days)], [7, 7, 7, 7])
+
+    def test_japanese_about_keeps_every_character(self):
+        about = "ブラウザで遊ぶ放置・クリッカーゲーム。地下へ掘り進めながら、機械を並べて工場を大きくしていきます。"
+        self.assertEqual("".join(svg.wrap(about, 372, 13, 3)), about)
+
+    def test_repos_are_picked_like_org_stats(self):
+        def repo(full, stars=0, **more):
+            owner, name = full.split("/")
+            return {"name": name, "full_name": full, "owner": {"login": owner}, "html_url": f"https://github.com/{full}", "language": "Java",
+                    "description": None, "stargazers_count": stars, "forks_count": 0, "private": False, "fork": False, **more}
+
+        def commit(day, login="u", kind="User", parents=1):
+            author = login and {"login": login, "type": kind}
+            return {"author": author, "parents": [{}] * parents, "commit": {"author": {"date": f"{day}T00:00:00Z"}}}
+
+        history = {
+            "u/star": [], "u/two": [commit("2026-12-01"), commit("2026-12-02", login=None)],
+            "u/Alpha": [commit("2026-12-01")], "u/beta": [commit("2026-12-01")],
+            "u/noise": [commit("2026-12-01", "Claude"), commit("2026-12-01", "x", "Bot"), commit("2026-12-01", parents=2), commit("2025-01-01")],
+            "o/team": [commit("2026-12-01", "friend")] * 3,
+            "x/merged": [commit("2026-12-01"), *[commit("2026-12-01", "friend")] * 50], "x/refused": [commit("2026-12-01", "friend")],
+        }
+        own = [repo(f"u/{name}") for name in ("noise", "beta", "Alpha", "two")] + [
+            repo("u/star", 1), repo("u/copy", 9, fork=True), repo("u/secret", 9, private=True), repo("u/u", 9)]
+        others = {"x/merged": repo("x/merged", fork=True), "x/refused": repo("x/refused", 9)}
+
+        def fetch(path, body=None):
+            if body:
+                rows = [{"repository": {"nameWithOwner": name, "isPrivate": False}} for name in (*others, "u/two")]
+                part = {"a": rows, "b": []} if "start" in body["variables"] else {"contributionYears": [2025, 2026]}
+                return {"data": {"user": {"contributionsCollection": part}}}
+            if path.startswith("/users/"):
+                return own
+            if path.startswith("/orgs/"):
+                return [repo("o/team")]
+            name = "/".join(path.split("?")[0].split("/")[2:4])
+            if "/commits" not in path:
+                return others[name]
+            return [c for c in history[name] if "author=" not in path or c["author"] and c["author"]["login"] == "u"]
+
+        got = github.candidates(fetch, self.CONFIG, date(2026, 12, 24))
+        self.assertEqual([(r["name"], r["commits"]) for r in got], [
+            ("star", 0), ("o/team", 3), ("two", 2), ("Alpha", 1), ("beta", 1), ("x/merged", 1), ("noise", 0)])
+
+    def test_zero_stars_and_forks_are_not_drawn(self):
+        self.assertNotIn(cards.STAR, cards.narrow(REPOS[1]))
+        self.assertNotIn(cards.FORK, cards.narrow(REPOS[0]))
+        self.assertIn(cards.STAR, cards.narrow(REPOS[0]))
+
+    CONFIG = {"user": "u", "orgs": ["o"], "exclude_repos": ["u/u"], "exclude_languages": ["HTML"], "languages": 5,
+              "exclude_accounts": ["claude"], "extra_repos": []}
+
+    @staticmethod
+    def client(listing, sizes):
+        def fetch(path):
+            if path.startswith("/repos/"):
+                return sizes[path.split("/")[3]]
+            return [{"full_name": f"x/{name}", "private": private, "fork": fork} for name, private, fork in listing]
+        return fetch
+
+    def languages(self, user, org, saved=None):
+        public = self.client([("open", False, False)], {"open": {"Lua": 1}})
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            got = github.languages(self.CONFIG, {"user": user, "org": org, "public": public}, saved, "2026-12-24")
+        return got, log.getvalue()
+
+    def test_languages_add_up_own_and_org_with_private(self):
+        user = self.client([("secret-app", True, False), ("copy", False, True)], {"secret-app": {"Kotlin": 30, "HTML": 900}})
+        org = self.client([("a", True, False), ("b", False, False)], {"a": {"Kotlin": 30}, "b": {"Java": 20}})
+        got, log = self.languages(user, org)
+        self.assertEqual(got, {"rows": [["Kotlin", 75.0], ["Java", 25.0]], "scope": "all", "date": "2026-12-24"})
+        self.assertEqual(log, "")
+
+    def test_numbers_stay_when_a_token_stops_working(self):
+        def expired(path):
+            raise github.Unreadable("HTTP 401")
+
+        user = self.client([("secret-app", True, False)], {"secret-app": {"Kotlin": 1}})
+        only_public = self.client([("b", False, False)], {"b": {"Java": 20}})
+        saved = {"rows": [["Kotlin", 75.0]], "scope": "all", "date": "2026-12-20"}
+        for org in (expired, None, only_public):
+            got, log = self.languages(user, org, saved)
+            self.assertEqual(got, saved)
+            self.assertIn("::warning::", log)
+            self.assertNotIn("secret-app", log)
+            self.assertEqual(self.languages(user, org)[0]["scope"], "public")
+
+    def test_text_outside_the_markers_is_kept(self):
+        text = f"above\n{page.START}\nold\n{page.END}\nbelow\n"
+        self.assertEqual(page.replace(text, "NEW"), "above\nNEW\nbelow\n")
+        with self.assertRaises(ValueError):
+            page.replace("no markers", "NEW")
+
+
+if __name__ == "__main__":
+    unittest.main()

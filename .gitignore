@@ -29,3 +29,4 @@ GEMINI.md
 CLAUDE.md
 .superpowers/
 docs/superpowers/
+__pycache__/

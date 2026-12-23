@@ -1,0 +1,109 @@
+"""1 年の動きと、言語の比率を 1 枚に描く。
+
+草そのものはプロフィールのすぐ下に GitHub が出すので、ここでは直近 7 日の合計を線にして波を見せる。
+"""
+from datetime import date
+
+from .svg import MUTED, NARROW, TEXT, WIDE_LIGHT, clean, document, draw, fit, measure, rect, slab
+
+CSS = (
+    "@media (prefers-reduced-motion:no-preference){"
+    ".l{stroke-dasharray:1;animation:l 1.6s ease-out both}.f{animation:f .8s 1s ease-out both}"
+    ".r{transform-box:fill-box;transform-origin:0 50%;animation:r .9s cubic-bezier(.2,.8,.2,1) both}}"
+    "@keyframes l{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes f{from{opacity:0}}@keyframes r{from{transform:scaleX(0)}}"
+)
+PHRASE = "contributions in the last year"
+
+
+def weekly(days):
+    """[(日付, その日までの 7 日の合計)]。"""
+    counts = [count for _, count in days]
+    return [(date.fromisoformat(days[i][0]), sum(counts[i - 6:i + 1])) for i in range(6, len(days))]
+
+
+def _notes(stats):
+    kept = stats["languages"]
+    day = date.fromisoformat(kept["date"])
+    scope = "Languages: private and org repos included" if kept["scope"] == "all" else "Languages: public repos only"
+    if kept["date"] != stats["today"]:  # 新しくできなかった日は、いつの数字かを書く
+        scope += f" (as of {day:%b} {day.day})"
+    return [f"{scope}.", f"Updates daily {stats['update_time_label']}"]
+
+
+def _trend(stats, accent, x, y, w, h, every):
+    """y は底の線の位置。目盛りの代わりに、いちばん高いところの値だけを書く。"""
+    points = weekly(stats["days"])
+    top = max(value for _, value in points) or 1
+    at = lambda i: (x + i * w / (len(points) - 1), y - points[i][1] * h / top)
+    line = "L".join("%.1f %.1f" % at(i) for i in range(len(points)))
+    peak = max(range(len(points)), key=lambda i: points[i][1])
+    px, py = at(peak)
+    note = f"{top} in 7 days"
+    span = measure(note, 12)
+    side = px + 9 if px + 9 + span <= x + w else px - 9 - span
+    out = [
+        rect(x, y, w, 1, "#fff", ' fill-opacity=".16"'),
+        f'<path class="f" fill="{accent}" fill-opacity=".14" d="M{x:g} {y:g}L{line}L{x + w:g} {y:g}Z"/>',
+        f'<path class="l" pathLength="1" fill="none" stroke="{accent}" stroke-width="2" stroke-linejoin="round" d="M{line}"/>',
+        f'<circle class="f" cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{accent}"/>',
+        draw(note, side, py + 4, 12, TEXT),
+    ]
+    months = [i for i, (day, _) in enumerate(points) if day.day == 1]
+    for i in months[::every]:
+        left = at(i)[0]
+        text = points[i][0].strftime("%b")
+        if left + measure(text, 12) <= x + w:
+            out.append(draw(text, left, y + 18, 12, MUTED))
+    return "".join(out)
+
+
+def _languages(stats, accent, x, y, w, pitch):
+    most = max((share for _, share in stats["languages"]["rows"]), default=1)
+    out = []
+    for i, (name, share) in enumerate(stats["languages"]["rows"]):
+        base, value = y + i * pitch, f"{share:.1f}%"
+        out.append(draw(fit(clean(name), w - 70, 14), x, base, 14, TEXT))
+        out.append(draw(value, x + w - measure(value, 14), base, 14, MUTED))
+        out.append(rect(x, base + 7, w, 4, "#fff", ' rx="2" fill-opacity=".12"'))
+        delay = f' rx="2" class="r" style="animation-delay:{0.2 + 0.08 * i:.2f}s"'
+        out.append(rect(x, base + 7, max(4, w * share / most), 4, accent, delay))
+    return "".join(out)
+
+
+def _total(stats, accent, x, y, size):
+    total = f'{stats["total"]:,}'
+    return draw(total, x - 1, y, size, accent, "700") + draw(PHRASE, x + measure(total, size, "700") + 11, y, 14, TEXT)
+
+
+def label(stats):
+    shares = ", ".join(f"{name} {share:.1f}%" for name, share in stats["languages"]["rows"])
+    return f'{stats["total"]:,} {PHRASE}. Languages: {shares}'
+
+
+def wide(stats, accent, density=WIDE_LIGHT):
+    width, pad, side = 846, 32, 246
+    rows = len(stats["languages"]["rows"])
+    height = max(250, 74 + 36 * rows + 8)
+    left = width - pad - side
+    body = (
+        slab(width, height, density) + _total(stats, accent, pad, 58, 36)
+        + _trend(stats, accent, pad, height - 72, left - pad - 44, height - 72 - 92, 1)
+        + draw(" ".join(_notes(stats)), pad, height - 20, 12, MUTED)
+        + draw("Languages", left, 44, 15, TEXT, "700")
+        + _languages(stats, accent, left, 76, side, 36)
+    )
+    return document(width, height, body, label(stats), CSS)
+
+
+def narrow(stats, accent):
+    width, pad = 390, 22
+    span, rows = width - 2 * pad, len(stats["languages"]["rows"])
+    height = 262 + 38 * rows + 40
+    body = (
+        slab(width, height, NARROW) + _total(stats, accent, pad, 54, 32)
+        + _trend(stats, accent, pad, 178, span, 92, 2)
+        + draw("Languages", pad, 234, 15, TEXT, "700")
+        + _languages(stats, accent, pad, 264, span, 38)
+        + "".join(draw(note, pad, height - 34 + 17 * i, 12, MUTED) for i, note in enumerate(_notes(stats)))
+    )
+    return document(width, height, body, label(stats), CSS)

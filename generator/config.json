@@ -1,0 +1,15 @@
+{
+  "user": "warasugitewara",
+  "orgs": ["Poteto-Groove"],
+  "site": "https://portfolio.warasugi.com",
+  "assets_url": "https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets",
+  "corner_note": "the net is vast",
+  "update_time_label": "~06:00 JST",
+  "cards": 4,
+  "skip_bio": ["engineer", "enthusiast"],
+  "languages": 5,
+  "exclude_repos": ["warasugitewara/warasugitewara", "Poteto-Groove/.github"],
+  "extra_repos": [],
+  "exclude_languages": [],
+  "exclude_accounts": ["claude", "Copilot", "copilot-swe-agent"]
+}
