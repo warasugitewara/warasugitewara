@@ -4,14 +4,14 @@
 """
 from datetime import date
 
-from .svg import MUTED, NARROW, TEXT, WIDE_LIGHT, clean, document, draw, fit, measure, rect, slab
+from .svg import MUTED, NARROW, STEAM, TEXT, WIDE_LIGHT, clean, document, draw, fit, icon, measure, rect, slab
 
 CSS = (
     "@media (prefers-reduced-motion:no-preference){"
     ".l{stroke-dasharray:1;animation:l 1.6s ease-out both}.f{animation:f .8s 1s ease-out both}"
     ".r{transform-box:fill-box;transform-origin:0 50%;animation:r .9s cubic-bezier(.2,.8,.2,1) both}}"
     "@keyframes l{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes f{from{opacity:0}}@keyframes r{from{transform:scaleX(0)}}"
-)
+) + STEAM
 PHRASE = "contributions in the last year"
 
 
@@ -59,14 +59,16 @@ def _trend(stats, accent, x, y, w, h, every):
 
 def _languages(stats, accent, x, y, w, pitch):
     most = max((share for _, share in stats["languages"]["rows"]), default=1)
-    out = []
+    out, mark = [], 22
+    left, room = x + mark + 12, w - mark - 12
     for i, (name, share) in enumerate(stats["languages"]["rows"]):
         base, value = y + i * pitch, f"{share:.1f}%"
-        out.append(draw(fit(clean(name), w - 70, 14), x, base, 14, TEXT))
+        out.append(icon(name, x, base - 11.5, mark))
+        out.append(draw(fit(clean(name), room - 56, 14), left, base, 14, TEXT))
         out.append(draw(value, x + w - measure(value, 14), base, 14, MUTED))
-        out.append(rect(x, base + 7, w, 4, "#fff", ' rx="2" fill-opacity=".12"'))
+        out.append(rect(left, base + 7, room, 4, "#fff", ' rx="2" fill-opacity=".12"'))
         delay = f' rx="2" class="r" style="animation-delay:{0.2 + 0.08 * i:.2f}s"'
-        out.append(rect(x, base + 7, max(4, w * share / most), 4, accent, delay))
+        out.append(rect(left, base + 7, max(4, room * share / most), 4, accent, delay))
     return "".join(out)
 
 

@@ -3,6 +3,7 @@
 言語は、本人と org のリポジトリを private も含めて合計する。外へ出すのは合計した比率だけで、
 リポジトリの名前や内訳は、返り値にもログにもエラー文にも入れない（ログも公開されるため）。
 """
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -50,6 +51,20 @@ def client(token):
             raise Unreadable("つながりませんでした") from None
 
     return fetch
+
+
+def avatar(fetch, user, size=168):
+    """アイコンの画像を data URI で返す。"""
+    url = fetch(f"/users/{user}")["avatar_url"]
+    request = urllib.request.Request(f"{url}{'&' if '?' in url else '?'}s={size}", headers={"User-Agent": "profile-generator"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            kind, data = response.headers.get_content_type(), response.read(200_001)
+    except (urllib.error.URLError, TimeoutError):
+        raise Unreadable("つながりませんでした") from None
+    if kind not in ("image/png", "image/jpeg", "image/gif", "image/webp") or len(data) > 200_000:
+        raise Unreadable("画像ではないか、大きすぎます")
+    return f"data:{kind};base64,{base64.b64encode(data).decode()}"
 
 
 def contributions(fetch, user):

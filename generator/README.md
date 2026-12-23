@@ -11,7 +11,9 @@
 | 名前・作っているもの | Portfolio の `profile.json`（`skip_bio` の語を含む部分は出さない） |
 | 右上のランプと台数 | Portfolio の `infrastructure.json`（1 つが CT / VM 1 台。灰色は停止中） |
 | リポジトリのカード | 関わっている公開リポジトリから上位 4 件（下の「カードの選び方」） |
-| Play in your browser | Portfolio の `featured.json` の `demo` |
+| 名前の横のアイコン | GitHub のアイコン。変えると翌朝に入れ替わる |
+| Play in your browser | Portfolio の `featured.json` で `demo` があり、`demo_label` が「Play」で始まるもの |
+| その下のリンク | `config.json` の `links`。`"apps"` のところに、ゲーム以外の `demo`（「Try it」など）が入る |
 | 1 年の動き | GitHub の contributions。直近 7 日の合計を線にしたもの |
 | 言語の比率 | 本人と org のリポジトリ（フォークは除く）を合計したバイト数 |
 
@@ -53,6 +55,7 @@
 - カードの説明: 各リポジトリの About を直す
 - 名前の下の文・台数: Portfolio 側を直す
 - 枚数、除くもの、右下の一言（`corner_note`、空にすると消える）: `config.json`
+- リンクの行: `config.json` の `links`
 - 目印（`portfolio:start` と `portfolio:end`）の外側: `README.md` を直接直す
 - いちばん下の 1 行: `closing.py`
 
@@ -62,6 +65,13 @@ GITHUB_TOKEN=... python3 -m generator ../Portfolio
 ```
 
 Python の標準ライブラリだけで動きます。
+
+## 言語のアイコン
+
+`icons.json` は [org-stats](https://github.com/Poteto-Groove/org-stats) と同じもので、[Simple Icons](https://simpleicons.org/)（CC0 1.0）の図形です。
+Java・PowerShell・Batchfile は Simple Icons に無いので自作の絵を使います（公式のロゴではありません）。
+どれにも無い言語は頭文字で出ます。足すときは `build_icons.py` に 1 行足して作り直します。
+ロゴの商標はそれぞれの持ち主のものです。
 
 ## 文字
 

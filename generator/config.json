@@ -3,6 +3,13 @@
   "orgs": ["Poteto-Groove"],
   "site": "https://portfolio.warasugi.com",
   "assets_url": "https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets",
+  "links": [
+    ["Portfolio", "https://portfolio.warasugi.com"],
+    ["Homelab", "https://portfolio.warasugi.com/en/infrastructure"],
+    "apps",
+    ["Status", "https://status.warasugi.com/"],
+    ["Discord", "https://discord.com/users/811515262238064640"]
+  ],
   "corner_note": "the net is vast",
   "update_time_label": "~06:00 JST",
   "cards": 4,

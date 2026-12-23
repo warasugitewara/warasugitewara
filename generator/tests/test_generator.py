@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from datetime import date, timedelta
 from pathlib import Path
 
-from generator import cards, github, page, stats, svg
+from generator import cards, github, header, page, stats, svg
 from generator.__main__ import ROOT, build
 from generator.portfolio import Portfolio
 
@@ -26,18 +26,36 @@ REPOS = [
     {"name": "Some-Game", "url": "https://github.com/u/Some-Game", "about": "ブラウザで遊ぶ <放置> ゲーム & 工場。", "language": "TypeScript", "stars": 1200, "forks": 0, "commits": 9},
     {"name": "team/no-about", "url": "https://github.com/team/no-about", "about": "", "language": "", "stars": 0, "forks": 0, "commits": 0},
 ]
+AVATAR = "data:image/png;base64,iVBORw0KGgo="
 
 
 class WithPortfolio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.portfolio = Portfolio(SOURCE, CONFIG)
-        cls.files, cls.block = build(cls.portfolio, NUMBERS, REPOS, CONFIG)
+        cls.files, cls.block = build(cls.portfolio, NUMBERS, REPOS, AVATAR, CONFIG)
 
     def test_every_image_is_valid_and_loads_nothing(self):
         for name, text in self.files.items():
             for element in ET.fromstring(text).iter():
-                self.assertNotIn(element.tag.split("}")[1], ("image", "script", "foreignObject"), name)
+                self.assertNotIn(element.tag.split("}")[1], ("script", "foreignObject"), name)
+                for key, value in element.attrib.items():
+                    if key.endswith("href"):
+                        self.assertEqual(value, AVATAR, name)  # 埋め込んだアイコンだけ
+
+    def test_header_works_without_an_avatar(self):
+        for draw in (header.wide, header.narrow):
+            self.assertIn("<image", draw(self.portfolio, "", AVATAR))
+            self.assertNotIn("<image", draw(self.portfolio, ""))
+
+    def test_only_games_are_offered_to_play(self):
+        demos = [p for p in json.loads((SOURCE / "public/data/featured.json").read_text(encoding="utf-8"))["featured"] if p.get("demo")]
+        lines = self.block.split("\n\n")
+        play = next(line for line in lines if "Play in your browser" in line)
+        links = next(line for line in lines if CONFIG["links"][0][1] in line and "<picture>" not in line)
+        for demo in demos:
+            game = demo["demo_label"].startswith("Play")
+            self.assertEqual((demo["demo"] in play, demo["demo"] in links), (game, not game), demo["title"])
 
     def test_readme_points_at_exactly_the_images_that_exist(self):
         readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), self.block)
@@ -100,6 +118,15 @@ class Parts(unittest.TestCase):
         got = github.candidates(fetch, self.CONFIG, date(2026, 12, 24))
         self.assertEqual([(r["name"], r["commits"]) for r in got], [
             ("star", 0), ("o/team", 3), ("two", 2), ("Alpha", 1), ("beta", 1), ("x/merged", 1), ("noise", 0)])
+
+    def test_languages_without_an_icon_get_a_letter(self):
+        with_icon, letter = svg.icon("Java", 0, 0, 22), svg.icon("Some New Language", 0, 0, 22)
+        self.assertEqual(with_icon.count('class="s"'), 2)
+        self.assertIn(svg._glyphs()["700"]["S"][1], letter)
+
+    def test_dark_icon_colors_are_lifted(self):
+        self.assertIn(svg.TEXT, svg.icon("Lua", 0, 0, 22))
+        self.assertIn("#3178C6", svg.icon("TypeScript", 0, 0, 22))
 
     def test_zero_stars_and_forks_are_not_drawn(self):
         self.assertNotIn(cards.STAR, cards.narrow(REPOS[1]))
