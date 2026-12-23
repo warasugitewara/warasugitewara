@@ -40,9 +40,9 @@ class WithPortfolio(unittest.TestCase):
         used = set(re.findall(re.escape(CONFIG["assets_url"]) + r"/([\w.-]+\.svg)", readme))
         self.assertEqual(used, set(self.files))
 
-    def test_school_and_titles_never_appear(self):
+    def test_school_home_and_titles_never_appear(self):
         profile = json.loads((SOURCE / "public/data/profile.json").read_text(encoding="utf-8"))
-        hidden = [profile[key] for key in ("school", "school_en") if profile.get(key)] + ["2027", "大学", "degree", "university", "engineer", "enthusiast"]
+        hidden = [profile[key] for key in ("school", "school_en", "location", "location_en") if profile.get(key)] + ["2027", "大学", "学生", "degree", "university", "student", "北海道", "Hokkaido", "engineer", "enthusiast"]
         readme = page.replace((ROOT / "README.md").read_text(encoding="utf-8"), self.block)
         labels = " ".join(re.findall(r"<title>(.*?)</title>", "".join(self.files.values())))
         for words in hidden:

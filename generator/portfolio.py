@@ -2,7 +2,8 @@
 
 計算のしかた（台数など）は Portfolio の src/utils/infraStats.ts に合わせてある。
 項目の名前が変わったときは KeyError で止まり、公開中のページは前回のまま残る。
-学校や自己紹介の文（profile.json の school、i18n の about）は、プロフィールには出さないので読まない。
+学校・住んでいるところ・自己紹介の文（profile.json の school と location、i18n の about）は、
+プロフィールには出さないと決めてあるので読まない。
 """
 import json
 import re

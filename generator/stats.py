@@ -24,9 +24,9 @@ def weekly(days):
 def _notes(stats):
     kept = stats["languages"]
     day = date.fromisoformat(kept["date"])
-    scope = "Private and org repos included" if kept["scope"] == "all" else "Public repos only"
+    scope = "Languages: private and org repos included" if kept["scope"] == "all" else "Languages: public repos only"
     if kept["date"] != stats["today"]:  # 新しくできなかった日は、いつの数字かを書く
-        scope += f", languages as of {day:%b} {day.day}"
+        scope += f" (as of {day:%b} {day.day})"
     return [f"{scope}.", f"Updates daily {stats['update_time_label']}"]
 
 

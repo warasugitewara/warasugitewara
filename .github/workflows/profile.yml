@@ -43,9 +43,9 @@ jobs:
       - name: 画像と README を作る
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # 専用の鍵が無いあいだは、前からある METRICS_TOKEN で読めるだけ読む
-          STATS_TOKEN: ${{ secrets.STATS_TOKEN || secrets.METRICS_TOKEN }}
-          STATS_ORG_TOKEN: ${{ secrets.STATS_ORG_TOKEN || secrets.METRICS_TOKEN }}
+          # 言語を private も含めて数えるための読み取り専用の鍵。作り方は generator/README.md
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          STATS_ORG_TOKEN: ${{ secrets.STATS_ORG_TOKEN }}
         run: python3 -m generator portfolio
 
       - uses: actions/upload-artifact@v7
