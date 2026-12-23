@@ -1,0 +1,38 @@
+[
+ {
+  "name": "dotfiles",
+  "url": "https://github.com/warasugitewara/dotfiles",
+  "about": "Win11,Deb13,Archlinuxの環境設定",
+  "language": "Lua",
+  "stars": 1,
+  "forks": 0,
+  "commits": 132
+ },
+ {
+  "name": "Waras-Admin-Runtime-Panel-plugin",
+  "url": "https://github.com/warasugitewara/Waras-Admin-Runtime-Panel-plugin",
+  "about": "webUIからpaperサーバーのtpsやユーザー情報などを管理編集できるダッシュボードアプリです。",
+  "language": "Java",
+  "stars": 1,
+  "forks": 0,
+  "commits": 80
+ },
+ {
+  "name": "KAISUTA/quartz",
+  "url": "https://github.com/KAISUTA/quartz",
+  "about": "Unofficial Canvas/Folia fork for Minecraft 26.2 with faster lookups and parallel entity ticking inside one region / 1リージョンをマルチコア化するマイクラサーバー",
+  "language": "Java",
+  "stars": 1,
+  "forks": 1,
+  "commits": 8
+ },
+ {
+  "name": "Underground-factory",
+  "url": "https://github.com/warasugitewara/Underground-factory",
+  "about": "ブラウザで遊ぶ放置・クリッカーゲーム。地下へ掘り進めながら、採掘・運搬・精錬・出荷の機械を並べて工場を大きくしていきます。",
+  "language": "TypeScript",
+  "stars": 1,
+  "forks": 0,
+  "commits": 1
+ }
+]
