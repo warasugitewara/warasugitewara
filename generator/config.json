@@ -1,0 +1,15 @@
+{
+  "user": "warasugitewara",
+  "site": "https://portfolio.warasugi.com",
+  "assets_url": "https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets",
+  "corner_note": "the net is vast",
+  "cards": 6,
+  "crops": {
+    "homelab": [190, 66, 60, 60],
+    "tango": [335, 84, 60, 60],
+    "underground-factory": [390, 108, 30, 30],
+    "easy-cities-2d": [80, 54, 40, 40],
+    "phantom60-plus": [339, 143, 30, 30],
+    "portfolio": [285, 197, 30, 30]
+  }
+}

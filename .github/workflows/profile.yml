@@ -1,0 +1,84 @@
+name: profile
+
+on:
+  schedule:
+    # 日本時間の 6 時ごろまでに終わらせる。毎時 0 分は混むので避ける
+    - cron: "50 5 * * *"
+      timezone: "Asia/Tokyo"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["generator/**", ".github/workflows/profile.yml"]
+  pull_request:
+    paths: ["generator/**", ".github/workflows/profile.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: profile-${{ github.ref }}
+
+jobs:
+  # 作るところまで。PR ではここだけが動き、できた画像を artifact で見られる
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Portfolio を取り出す
+        uses: actions/checkout@v7
+        with:
+          repository: warasugitewara/Portfolio
+          path: portfolio
+          persist-credentials: false
+
+      - name: テスト
+        env:
+          PORTFOLIO_DIR: portfolio
+        run: python3 -m unittest discover -s generator/tests -t .
+
+      - name: 画像と README を作る
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m generator portfolio
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: profile
+          path: |
+            README.md
+            assets
+          retention-days: 7
+
+  # main のときだけ、変わった分を書き込む
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: rm -rf assets
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: profile
+
+      - name: 変わったところだけを反映する
+        run: |
+          git add -A README.md assets
+          if git diff --cached --quiet; then
+            echo "変化なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Update profile"
+          git pull --quiet --rebase
+          git push --quiet

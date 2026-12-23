@@ -1,104 +1,24 @@
+<!-- portfolio:start 自動更新。ここから portfolio:end までは generator が書き換えます -->
+
+<p align="center"><a href="https://portfolio.warasugi.com"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/hero-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/hero-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/hero-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/hero-wide-light.svg" width="100%" alt="warasugi: CLI-focused engineer / Paper plugins · Discord bots · Android apps / Homelab &amp; infrastructure enthusiast. 3 Proxmox VE nodes, 20 CTs &amp; VMs running 24/7, 3 Discord bots running, 5 certifications"></picture></a></p>
+
+<p align="center">北海道在住。2027年春から情報系の大学に進みます。軽量で高速なシステムとCLIツール開発に関心があります。<br><sub>Based in Hokkaido, and starting a computing-related degree in spring 2027. Focused on lightweight, high-performance systems and CLI tools.</sub></p>
+
 <p align="center">
-  <b>情報系学生です。/ IT student in Japan 🇯🇵</b><br>
-  最近はコミュニティで使う Minecraft プラグインや、Discord の体験を良くする bot を作っています。<br>
-  <sub>Recently building Minecraft plugins and Discord bots for my communities.</sub>
+<a href="https://portfolio.warasugi.com/en/infrastructure"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-homelab-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-homelab-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-homelab-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-homelab-wide-light.svg" alt="waras-nw: A 3-node Proxmox VE cluster, designed and operated end-to-end"></picture></a>
+<a href="https://github.com/warasugitewara/DETCHI"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-detchi-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-detchi-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-detchi-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-detchi-wide-light.svg" alt="DETCHI: An MCP server that lets Claude Code delegate routine tasks to a local LLM"></picture></a>
+<a href="https://github.com/warasugitewara/tango-web"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-tango-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-tango-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-tango-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-tango-wide-light.svg" alt="Tango: A spaced-repetition flashcard web app on FSRS, running as a pre-release on my homelab"></picture></a>
+<a href="https://github.com/warasugitewara/Underground-factory"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-underground-factory-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-underground-factory-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-underground-factory-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-underground-factory-wide-light.svg" alt="Underground Factory: A clicker / idle game about digging down and building a factory underground"></picture></a>
+<a href="https://github.com/KAISUTA/quartz/pull/1"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-quartz-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-quartz-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-quartz-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-quartz-wide-light.svg" alt="Quartz (contribution): Fixed memory retention in a friend&#x27;s Folia-based Minecraft server"></picture></a>
+<a href="https://github.com/warasugitewara/Phantom60-plus"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-phantom60-plus-narrow-dark.svg"><source media="(max-width: 640px)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-phantom60-plus-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-phantom60-plus-wide-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/card-phantom60-plus-wide-light.svg" alt="Phantom60+ (design stage): A wireless split keyboard based on a Mint60-style 60% layout"></picture></a>
 </p>
 
- ```text
-.warasugi@github:~$ ssh -p 777 -i ~/.ssh/id_ed25519_warasugitewara warasugi
-.warasugi@github:~$ cd ~/.warasugi && java -Xms32G -Xmx32G -XX:+UseZGC -jar warasugi.jar nogui
-----------------------------------------------------------------------------------------------
-  +------------------------------------------------------------------------+
-  |  name : .warasugi |  link : wired  |  mode : Student   |  ver : 18yo   |
-  +------------------------------------------------------------------------+
+<p align="center"><a href="https://portfolio.warasugi.com"><b>Portfolio</b></a>&emsp;<a href="https://portfolio.warasugi.com/en/infrastructure"><b>Homelab</b></a>&emsp;<a href="https://x.com/WARASUGI7"><b>X</b></a>&emsp;<a href="https://discord.com/users/811515262238064640"><b>Discord</b></a><br><sub>Play in your browser:&emsp;<a href="https://tango.warasugi.com">Tango</a>&emsp;<a href="https://warasugitewara.github.io/Underground-factory/">Underground Factory</a>&emsp;<a href="https://ec2.warasugi.com">Easy Cities 2D</a></sub></p>
 
-                    .:--==+++********+++==--:.
-                .:-=+*##%%%%%%%%%%%%%%%%%%%%##*+=-:.
-             .-=+*#%%%%@@@@@@@@@@@@@@@@@@@@@@@@%%%%#*+=-.
-           .-=+*#%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%#*+=-.
-          :=+*#%%@@@@@@@@@@@@@@@%%%%%%@@@@@@@@@@@@@@@%%#*+=:
-         :+##%%@@@@@@@@@@@@@%#*++++++*#%@@@@@@@@@@@@@@%%##+:
-         =##%%@@@@@@@@@@@@%*-.   .--.   .-*%@@@@@@@@@@@@%%##=
-         =##%%@@@@@@@@@@@%+.    ( .. )    .+%@@@@@@@@@@@%%##=
-         =##%%@@@@@@@@@@@%-     .-__-.      -%@@@@@@@@@@@%%##=
-         :+##%%@@@@@@@@@@@%=.    `--'    .=%@@@@@@@@@@@%%##+:
-          :=+*#%%@@@@@@@@@@@@%#**++++**#%@@@@@@@@@@@@%%#*+=:
-            .-=+*#%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%#*+=-.
-               .:-=+*##%%%%%%%%%%%%%%%%%%%%%%%%##*+=-:.
-                    .:--==+++********+++==--:.
+<!-- portfolio:end -->
 
-----------------------------------------------------------------------------------------------
-Domain    ▸ warasugi.com
-Focus     ▸ Infra / Homelab • Minecraft Plugins • Discord bots
-OS        ▸ Windows 11 • Proxmox • Debian12/13 • Archlinux etc...
-Shell     ▸ Wezterm • Nushell • Starship
-Packages  ▸ Neovim • ZenNotes • FL Studio • SV Studio 2 etc...
-AI        ▸ Claude Pro • Muse • Hermes (Qwen3.8-Flash-Next on Sync-strata)
-Keyboard  ▸ Mint 60 • A75
-3D print  ▸ Ender 3
-VR        ▸ Meta quest 2
-Phone     ▸ Galaxy S26+ 256GB
-Audio     ▸ Apple Music • Foobar2000
-DAC       ▸ LIN.LIN.LIN M20 • Fiio KA13
-Earphone  ▸ qdc SUPERIOR • ACTIVO SCOOP • KZ ZSTX etc...
-TWS       ▸ Moondrop Golden Ages 2 • Earfun Air 4 Pro
-----------------------------------------------------------------------------------------------
-.warasugi@github:~$ homelab --tree
-internet
-   └─ HomeGateway
-       ├─ Archer BE3600 (AP mode)
-       ├─ IX2105 (VPN)
-       └─ OPNsense (VM)
-           ├─ Main-PC (Win11)
-           ├─ Dev-PC (Arch)
-           ├─ VAIO-Laptop (Arch)
-           └─ Proxmox cluster (3 nodes • 17 LXC + 3 VM)
-               ├─ Cloudflare Tunnel (xN) & Twingate (x2)
-               ├─ AdGuard Home (x2)
-               ├─ Discord bots (music • yomiage • etc...)
-               ├─ Voicevox Engine (VM)
-               ├─ Zabbix • Uptime Kuma • portfolio • tango
-               └─ etc...
-.warasugi@github:~$ homelab --full
-homelab: refusing to print 2045 lines. this is a README, not documentation.
-.warasugi@github:~$ exit
-close the world, ɟxɘn ɘ⑁ɟ nɘqo
-``` 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/dist/metrics.svg" width="900" />
-</div>
-<h2 align="center">🛠️My Favorite Languages & Others (A-Z)</h2>
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=androidstudio,arch,bun,cloudflare,debian,discord,github,java,kotlin,lua,md,neovim,python,typescript,windows&theme=dark" />
-</p>
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/dist/github-contribution-grid-snake-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/dist/github-contribution-grid-snake.svg" />
-    <img alt="github contribution grid snake animation" src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/dist/github-contribution-grid-snake.svg" />
-  </picture>
-   　<table align="center" border="0" cellpadding="10">
-　  <tr>
- 　   <td align="center" >
-   　   <img alt="count" height="160px" src="https://count.getloli.com/get/@:Warasugi-777?theme=moebooru" />
- 　   </td>
-  　  <td align="center" >
-  　    <a href="https://discord.com/users/811515262238064640">
- 　       <img alt="discord" height="160px" src="https://lanyard.cnrad.dev/api/811515262238064640?bg=transparent" />
-　      </a>
- 　   </td>
-　  </tr>
-　</table>
-</div>
-<div align="center">
-  <strong>🚀 Always learning. Open to collaborations and feedback!</strong>
-</div>
+<p align="center"><img src="https://count.getloli.com/get/@:Warasugi-777?theme=moebooru" height="64" alt="Visitor count"></p>
 
-### My websites
-- [**portfolio**](https://portfolio.warasugi.com)
-- [**Underground-factory**](https://warasugitewara.github.io/Underground-factory/)
-- [**Easy Sities 2D**](https://ec2.warasugi.com)
-- [**Uptime**](https://status.warasugi.com/)
+<p align="center"><sub><a href="https://status.warasugi.com/">Status</a>&emsp;<a href="https://x.com/1041uuu/status/1161923643238039552">Icon by 1041uuu</a></sub></p>
 
-### others
-[*icon*](https://x.com/1041uuu/status/1161923643238039552?t=pUQn79S_TW_RektbH8bZxQ)
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/closing-dark.svg"><img src="https://raw.githubusercontent.com/warasugitewara/warasugitewara/main/assets/closing-light.svg" alt="close the world, ɟxɘn ɘ⑁ɟ nɘqo"></picture></p>
