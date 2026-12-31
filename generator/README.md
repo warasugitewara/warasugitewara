@@ -5,7 +5,7 @@
 朝・昼・晩の 1 日 3 回、Portfolio の main に入った内容が反映されます。すぐ反映したいときは Actions → profile → **Run workflow**。
 
 GitHub の定期実行は予定より 3〜6 時間ほど遅れて始まるので、それぞれ約 4 時間早い時刻と本来の時刻の 2 回ずつ予約しています。
-両方動いた日は 3 回より多く更新されることがあります。変化がない回は何も書き込みません。
+両方動いた日は 3 回より多く更新されます。画像の「Updated」は、予定ではなく実際に作り直した日時（日本時間）です。
 
 途中で失敗したときは何も書き込まず、ページは前回のまま残ります。
 
@@ -59,7 +59,7 @@ GitHub の定期実行は予定より 3〜6 時間ほど遅れて始まるので
 - 名前の下の文・台数: Portfolio 側を直す
 - 枚数、除くもの、右下の一言（`corner_note`、空にすると消える）: `config.json`
 - リンクの行: `config.json` の `links`
-- 更新の時刻: `.github/workflows/profile.yml` の `cron`。画像に出す文は `config.json` の `update_label`
+- 更新の時刻: `.github/workflows/profile.yml` の `cron`
 - 目印（`portfolio:start` と `portfolio:end`）の外側: `README.md` を直接直す
 - いちばん下の 2 行（下の行は左右を裏返したもの）: `closing.py`
 

@@ -2,7 +2,7 @@
 
 草そのものはプロフィールのすぐ下に GitHub が出すので、ここでは直近 7 日の合計を線にして波を見せる。
 """
-from datetime import date
+from datetime import date, datetime
 
 from .svg import MUTED, NARROW, STEAM, TEXT, WIDE_LIGHT, clean, document, draw, fit, icon, measure, rect, slab
 
@@ -26,8 +26,9 @@ def _notes(stats):
     day = date.fromisoformat(kept["date"])
     scope = "Languages: private and org repos included" if kept["scope"] == "all" else "Languages: public repos only"
     if kept["date"] != stats["today"]:  # 新しくできなかった日は、いつの数字かを書く
-        scope += f" (as of {day:%b} {day.day})"
-    return [f"{scope}.", stats["update_label"]]
+        scope = f"Languages as of {day:%b} {day.day}, " + ("private and org included" if kept["scope"] == "all" else "public only")
+    updated = datetime.fromisoformat(stats["updated"])
+    return [f"{scope}.", f"Updated {updated:%b} {updated.day}, {updated:%H:%M} JST"]
 
 
 def _trend(stats, accent, x, y, w, h, every):
