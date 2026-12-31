@@ -27,7 +27,7 @@ def _notes(stats):
     scope = "Languages: private and org repos included" if kept["scope"] == "all" else "Languages: public repos only"
     if kept["date"] != stats["today"]:  # 新しくできなかった日は、いつの数字かを書く
         scope += f" (as of {day:%b} {day.day})"
-    return [f"{scope}.", f"Updates daily {stats['update_time_label']}"]
+    return [f"{scope}.", stats["update_label"]]
 
 
 def _trend(stats, accent, x, y, w, h, every):

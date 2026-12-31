@@ -95,7 +95,7 @@ def main():
         **github.contributions(clients["public"], config["user"]),
         "languages": github.languages(config, clients, saved),
         "today": datetime.now(github.JST).date().isoformat(),
-        "update_time_label": config["update_time_label"],
+        "update_label": config["update_label"],
     }
     repos = pick(clients["public"], config)
     avatar = icon(clients["public"], config)
