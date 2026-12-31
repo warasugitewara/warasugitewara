@@ -28,7 +28,11 @@ def _notes(stats):
     if kept["date"] != stats["today"]:  # 新しくできなかった日は、いつの数字かを書く
         scope = f"Languages as of {day:%b} {day.day}, " + ("private and org included" if kept["scope"] == "all" else "public only")
     updated = datetime.fromisoformat(stats["updated"])
-    return [f"{scope}.", f"Updated {updated:%b} {updated.day}, {updated:%H:%M} JST"]
+    return [
+        f"{scope}.",
+        f"Last updated {updated:%b} {updated.day}, {updated:%H:%M} JST.",
+        f"Updates daily around {stats['update_times']} JST",
+    ]
 
 
 def _trend(stats, accent, x, y, w, h, every):
@@ -97,10 +101,11 @@ def wide(stats, accent, density=WIDE_LIGHT):
     rows = len(stats["languages"]["rows"])  # Other の分は高さを足さず、行間を詰めて入れる
     height = max(250, 74 + 36 * rows + 8)
     left = width - pad - side
+    scope, *times = _notes(stats)
     body = (
         slab(width, height, density) + _total(stats, accent, pad, 58, 36)
-        + _trend(stats, accent, pad, height - 72, left - pad - 44, height - 72 - 92, 1)
-        + draw(" ".join(_notes(stats)), pad, height - 20, 12, MUTED)
+        + _trend(stats, accent, pad, height - 82, left - pad - 44, height - 82 - 92, 1)
+        + draw(scope, pad, height - 35, 12, MUTED) + draw(" ".join(times), pad, height - 17, 12, MUTED)
         + draw("Languages", left, 44, 15, TEXT, "700")
         + _languages(stats, accent, left, 76, side, 31 if stats["languages"].get("other") else 36)
     )
@@ -115,7 +120,7 @@ def narrow(stats, accent):
         slab(width, height, NARROW) + _total(stats, accent, pad, 54, 32)
         + _trend(stats, accent, pad, 178, span, 92, 2)
         + draw("Languages", pad, 234, 15, TEXT, "700")
-        + _languages(stats, accent, pad, 264, span, 32 if stats["languages"].get("other") else 38)
-        + "".join(draw(note, pad, height - 34 + 17 * i, 12, MUTED) for i, note in enumerate(_notes(stats)))
+        + _languages(stats, accent, pad, 264, span, 30 if stats["languages"].get("other") else 38)
+        + "".join(draw(note, pad, height - 46 + 16 * i, 12, MUTED) for i, note in enumerate(_notes(stats)))
     )
     return document(width, height, body, label(stats), CSS)

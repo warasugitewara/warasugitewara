@@ -21,6 +21,7 @@ NUMBERS = {
     "languages": {"rows": [["TypeScript", 52.4], ["Jupyter Notebook", 20.0], ["C++", 1.2]], "scope": "all", "date": "2026-12-24"},
     "today": "2026-12-24",
     "updated": "2026-12-24T07:05+09:00",
+    "update_times": "06:00, 12:00, 18:00",
 }
 REPOS = [
     {"name": "Some-Game", "url": "https://github.com/u/Some-Game", "about": "ブラウザで遊ぶ <放置> ゲーム & 工場。", "language": "TypeScript", "stars": 1200, "forks": 0, "commits": 9},
@@ -187,11 +188,12 @@ class Parts(unittest.TestCase):
             self.assertEqual(self.languages(user, org)[0]["scope"], "public")
 
     def test_notes_show_when_it_was_updated_and_fit_beside_the_languages(self):
-        self.assertEqual(stats._notes(NUMBERS), ["Languages: private and org repos included.", "Updated Dec 24, 07:05 JST"])
+        times = ["Last updated Dec 24, 07:05 JST.", "Updates daily around 06:00, 12:00, 18:00 JST"]
+        self.assertEqual(stats._notes(NUMBERS), ["Languages: private and org repos included.", *times])
         old = {**NUMBERS, "languages": {**NUMBERS["languages"], "date": "2026-11-30"}}  # 言語だけ前回のまま
         notes = stats._notes(old)
-        self.assertEqual(notes, ["Languages as of Nov 30, private and org included.", "Updated Dec 24, 07:05 JST"])
-        self.assertLess(svg.measure(" ".join(notes), 12), 846 - 32 * 2 - 246 - 24)  # 右の言語一覧に重ならない
+        self.assertEqual(notes, ["Languages as of Nov 30, private and org included.", *times])
+        self.assertLess(svg.measure(" ".join(times), 12), 846 - 32 * 2 - 246 - 24)  # 右の言語一覧に重ならない
         self.assertLess(max(svg.measure(note, 12) for note in notes), 390 - 22 * 2)
 
     def test_text_outside_the_markers_is_kept(self):

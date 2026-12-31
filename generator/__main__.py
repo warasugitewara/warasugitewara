@@ -96,7 +96,7 @@ def main():
         "languages": github.languages(config, clients, saved),
     }
     now = datetime.now(github.JST)  # 予定の時刻ではなく、実際に数字を読み終えた時刻
-    numbers |= {"today": now.date().isoformat(), "updated": now.isoformat(timespec="minutes")}
+    numbers |= {"today": now.date().isoformat(), "updated": now.isoformat(timespec="minutes"), "update_times": config["update_times"]}
     repos = pick(clients["public"], config)
     avatar = icon(clients["public"], config)
     print("numbers:", json.dumps(numbers, separators=(",", ":")))  # どれもページに出る数字
