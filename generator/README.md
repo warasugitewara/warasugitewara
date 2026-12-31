@@ -79,6 +79,14 @@ Java・PowerShell・Batchfile は Simple Icons に無いので自作の絵を使
 どれにも無い言語は頭文字で出ます。足すときは `build_icons.py` に 1 行足して作り直します。
 ロゴの商標はそれぞれの持ち主のものです。
 
+## 動き
+
+- contributions の数字: 開いたときに桁がひと回りして、今の数で止まる
+- グラフ: 線の上を光が流れ、いちばん高いところの点がゆっくり明滅する
+
+画面の外でも動きは進むので、数字と光は 15 秒ごとに繰り返します（`stats.py` の `CYCLE`）。
+動きを減らす設定の端末ではどれも止まり、はじめから正しい数が見えます。
+
 ## 文字
 
 `glyphs.json.gz` は [白源 (HackGen)](https://github.com/yuru7/HackGen) v2.10.0 の Regular と Bold から、

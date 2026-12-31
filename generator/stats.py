@@ -4,13 +4,18 @@
 """
 from datetime import date, datetime
 
-from .svg import MUTED, NARROW, STEAM, TEXT, WIDE_LIGHT, clean, document, draw, fit, icon, measure, rect, slab
+from .svg import MUTED, NARROW, STEAM, TEXT, WIDE_LIGHT, clean, document, draw, fit, glyph, icon, measure, rect, slab
 
+CYCLE = 15  # 数字が回る間隔と、線に光が流れる間隔（秒）。画面の外でも動きは進むので、後から見た人のために繰り返す
+PITCH = 1.2  # 回る数字の縦の間隔（文字の大きさに対する比）
 CSS = (
     "@media (prefers-reduced-motion:no-preference){"
     ".l{stroke-dasharray:1;animation:l 1.6s ease-out both}.f{animation:f .8s 1s ease-out both}"
-    ".r{transform-box:fill-box;transform-origin:0 50%;animation:r .9s cubic-bezier(.2,.8,.2,1) both}}"
+    ".r{transform-box:fill-box;transform-origin:0 50%;animation:r .9s cubic-bezier(.2,.8,.2,1) both}"
+    f".n{{animation:n {CYCLE}s infinite both}}.g{{stroke-dasharray:.05 1;animation:g {CYCLE}s linear 5s infinite both}}"
+    ".h{animation:h 4s ease-in-out 2s infinite both}}"
     "@keyframes l{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes f{from{opacity:0}}@keyframes r{from{transform:scaleX(0)}}"
+    "@keyframes g{0%{stroke-dashoffset:.05;opacity:.65}20%,100%{stroke-dashoffset:-1;opacity:.65}}@keyframes h{0%,100%{opacity:0}50%{opacity:.4}}"
 ) + STEAM
 PHRASE = "contributions in the last year"
 
@@ -50,6 +55,9 @@ def _trend(stats, accent, x, y, w, h, every):
         rect(x, y, w, 1, "#fff", ' fill-opacity=".16"'),
         f'<path class="f" fill="{accent}" fill-opacity=".14" d="M{x:g} {y:g}L{line}L{x + w:g} {y:g}Z"/>',
         f'<path class="l" pathLength="1" fill="none" stroke="{accent}" stroke-width="2" stroke-linejoin="round" d="M{line}"/>',
+        # 動かさない環境では、光もにじみも見えない（opacity 0 のまま）
+        f'<path class="g" opacity="0" pathLength="1" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="M{line}"/>',
+        f'<circle class="h" opacity="0" cx="{px:.1f}" cy="{py:.1f}" r="7" fill="{accent}"/>',
         f'<circle class="f" cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{accent}"/>',
         draw(note, side, py + 4, 12, TEXT),
     ]
@@ -86,9 +94,32 @@ def _languages(stats, accent, x, y, w, pitch):
     return "".join(out)
 
 
+def _digits(total, x, y, size, fill):
+    """桁ごとに 0〜9 をひと回りさせて、同じ数字に戻す。動かないときは、はじめから正しい数が見えている。"""
+    drop, out, at = size * PITCH, [], x
+    used = "".join(f'<path id="n{c}" d="{glyph(c, "700")[1]}"/>' for c in "0123456789")
+    for char in total:
+        if char.isdigit():
+            delay = 0.12 * sum(done.isdigit() for done in total[:len(out)])
+            strip = "".join(
+                f'<use href="#n{(int(char) + k) % 10}" transform="translate(0 {-k * drop:.1f}) scale({size / 1000:g} {-size / 1000:g})"/>'
+                for k in range(11)
+            )
+            out.append(f'<g transform="translate({at:.2f} {y:g})"><g class="n" style="animation-delay:{delay:.2f}s">{strip}</g></g>')
+        else:
+            out.append(draw(char, at, y, size, fill, "700"))
+        at += measure(char, size, "700")
+    turn = f"@keyframes n{{0%{{transform:none;animation-timing-function:cubic-bezier(.3,.1,.1,1)}}{160 / CYCLE:.2f}%,100%{{transform:translateY({10 * drop:.1f}px)}}}}"
+    band = rect(x, y - size * 0.85, at - x, size * 1.1, "#fff")
+    return (
+        f'<defs>{used}<clipPath id="c">{band}</clipPath></defs><style>{turn}</style>'
+        f'<g clip-path="url(#c)" fill="{fill}">{"".join(out)}</g>'
+    )
+
+
 def _total(stats, accent, x, y, size):
     total = f'{stats["total"]:,}'
-    return draw(total, x - 1, y, size, accent, "700") + draw(PHRASE, x + measure(total, size, "700") + 11, y, 14, TEXT)
+    return _digits(total, x - 1, y, size, accent) + draw(PHRASE, x + measure(total, size, "700") + 11, y, 14, TEXT)
 
 
 def label(stats):

@@ -17,6 +17,11 @@ def _glyphs():
     return json.loads(gzip.decompress((Path(__file__).parent / "glyphs.json.gz").read_bytes()))
 
 
+def glyph(char, face="400"):
+    """(送り幅, 輪郭)。1000 を文字の大きさとした座標で、上が正。"""
+    return _glyphs()[face][char]
+
+
 def clean(text):
     """輪郭を持っていない文字を落とし、空白をそろえる。"""
     known = _glyphs()["400"]
