@@ -41,7 +41,7 @@ class WithPortfolio(unittest.TestCase):
             for element in ET.fromstring(text).iter():
                 self.assertNotIn(element.tag.split("}")[1], ("script", "foreignObject"), name)
                 for key, value in element.attrib.items():
-                    if key.endswith("href"):
+                    if key.endswith("href") and not value.startswith("#"):  # 同じ画像の中への参照はよい
                         self.assertEqual(value, AVATAR, name)  # 埋め込んだアイコンだけ
 
     def test_header_works_without_an_avatar(self):
@@ -195,6 +195,21 @@ class Parts(unittest.TestCase):
         self.assertEqual(notes, ["Languages as of Nov 30, private and org included.", *times])
         self.assertLess(svg.measure(" ".join(times), 12), 846 - 32 * 2 - 246 - 24)  # 右の言語一覧に重ならない
         self.assertLess(max(svg.measure(note, 12) for note in notes), 390 - 22 * 2)
+
+    def test_rolling_digits_start_and_stop_on_the_real_number(self):
+        for total in ("0", "999", "2,443", "12,345"):
+            drawn = stats._digits(total, 0, 0, 36, "#fff")
+            columns = [re.findall(r'href="#n(\d)"', column) for column in drawn.split('class="n"')[1:]]
+            digits = [c for c in total if c.isdigit()]
+            self.assertEqual([c[0] for c in columns], digits)  # 動かないときと、回りはじめ
+            self.assertEqual([c[-1] for c in columns], digits)  # 回りおわり
+            self.assertEqual([len(set(c)) for c in columns], [10] * len(digits))
+
+    def test_everything_that_moves_stops_for_reduced_motion(self):
+        for draw in (stats.wide, stats.narrow):
+            css = "".join(re.findall(r"<style>(.*?)</style>", draw(NUMBERS, "#ffd86b")))
+            outside = re.sub(r"@media \(prefers-reduced-motion:no-preference\)\{(?:[^{}]*\{[^{}]*\})*\}", "", css)
+            self.assertNotIn("animation:", outside)
 
     def test_text_outside_the_markers_is_kept(self):
         text = f"above\n{page.START}\nold\n{page.END}\nbelow\n"
