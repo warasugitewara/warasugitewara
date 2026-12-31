@@ -2,7 +2,12 @@
 
 [プロフィール](https://github.com/warasugitewara)の README と `assets/` の画像を、
 [Portfolio](https://github.com/warasugitewara/Portfolio) の公開データと GitHub の数字から作り直します。
-毎日 5:50（日本時間）に始まり、Portfolio の main に入った内容が反映されます。すぐ反映したいときは Actions → profile → **Run workflow**。
+朝・昼・晩の 1 日 3 回、Portfolio の main に入った内容が反映されます。すぐ反映したいときは Actions → profile → **Run workflow**。
+
+GitHub の定期実行は予定より 3〜6 時間ほど遅れて始まるので、それぞれ約 4 時間早い時刻と本来の時刻の 2 回ずつ予約しています。
+両方動いた日は 3 回より多く更新されます。
+
+画像の時刻はどれも日本時間です。「Last updated」は実際に作り直した日時、「Updates daily around」は目安の時刻（`config.json` の `update_times`）です。
 
 途中で失敗したときは何も書き込まず、ページは前回のまま残ります。
 
@@ -11,7 +16,7 @@
 | 名前・作っているもの | Portfolio の `profile.json`（`skip_bio` の語を含む部分は出さない） |
 | 右上のランプと台数 | Portfolio の `infrastructure.json`（1 つが CT / VM 1 台。灰色は停止中） |
 | リポジトリのカード | 関わっている公開リポジトリから上位 4 件（下の「カードの選び方」） |
-| 名前の横のアイコン | GitHub のアイコン。変えると翌朝に入れ替わる |
+| 名前の横のアイコン | GitHub のアイコン。変えると次の更新で入れ替わる |
 | Play in your browser | Portfolio の `featured.json` で `demo` があり、`demo_label` が「Play」で始まるもの |
 | その下のリンク | `config.json` の `links`。`"apps"` のところに、ゲーム以外の `demo`（「Try it」など）が入る |
 | 1 年の動き | GitHub の contributions。直近 7 日の合計を線にしたもの |
@@ -56,6 +61,7 @@
 - 名前の下の文・台数: Portfolio 側を直す
 - 枚数、除くもの、右下の一言（`corner_note`、空にすると消える）: `config.json`
 - リンクの行: `config.json` の `links`
+- 更新の時刻: `.github/workflows/profile.yml` の `cron` と、画像に出す `config.json` の `update_times`
 - 目印（`portfolio:start` と `portfolio:end`）の外側: `README.md` を直接直す
 - いちばん下の 2 行（下の行は左右を裏返したもの）: `closing.py`
 

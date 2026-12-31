@@ -2,8 +2,13 @@ name: profile
 
 on:
   schedule:
-    # 日本時間の 6 時ごろまでに終わらせる。毎時 0 分は混むので避ける
-    - cron: "50 5 * * *"
+    # 朝・昼・晩の 3 回（日本時間）。org-stats と同じ組み方で、それぞれ 2 回ずつ試す。
+    # GitHub の開始は 3〜6 時間ほど遅れるので、1 回目は約 4 時間早く置く
+    - cron: "47 1,5 * * *" # 朝
+      timezone: "Asia/Tokyo"
+    - cron: "47 7,11 * * *" # 昼
+      timezone: "Asia/Tokyo"
+    - cron: "47 13,17 * * *" # 晩
       timezone: "Asia/Tokyo"
   workflow_dispatch:
   push:
