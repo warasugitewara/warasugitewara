@@ -17,6 +17,11 @@ CSS = (
     "@keyframes l{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes f{from{opacity:0}}@keyframes r{from{transform:scaleX(0)}}"
     "@keyframes g{0%{stroke-dashoffset:.05;opacity:.65}20%,100%{stroke-dashoffset:-1;opacity:.65}}@keyframes h{0%,100%{opacity:0}50%{opacity:.4}}"
 ) + STEAM
+LAP = 30  # 連続日数のます目の数。埋まったら 1 個目に戻り、次の色で塗り重ねる
+LAPS = (  # 2〜12 周目の色。1 周目は accent で、12 色を使い切ったら accent に戻る。隣の周と見分けやすい順
+    "#9d7ce2", "#fea082", "#159fd3", "#b6b62e", "#db6689", "#b5ccff",
+    "#25ac69", "#ef93e5", "#88fbae", "#d07a00", "#00d3cd",
+)
 PHRASE = ("contributions", "in the last year")
 
 
@@ -128,7 +133,7 @@ def _total(stats, accent, x, y, size, stacked):
 
 
 def _streak(stats, accent, x, y, w, size):
-    """左に今の連続日数、右に最長。下のます目は 1 つが 1 日で、右の端が最長の記録。"""
+    """左に今の連続日数、右に最長。下のます目は 1 つが 1 日で、30 日ごとに色を変えて 1 個目から塗り重ねる。"""
     now, most = stats["streak"]["current"], stats["streak"]["longest"]
     at = x + measure(str(now), size, "700") + 9
     side = x + w - measure(str(most), 14, "700")
@@ -138,12 +143,17 @@ def _streak(stats, accent, x, y, w, size):
         draw("longest", side - 7 - measure("longest", 14), y, 14, MUTED),
         draw(str(most), side, y, 14, TEXT, "700"),
     ]
-    gap = 2 if w / max(most, 1) >= 4 else 0  # 長くなって 1 日分が細くなったら、すき間なしの棒にする
-    step = (w + gap) / max(most, 1)
-    cell = lambda i, fill, extra: rect(round(x + i * step, 2), y + 10, round(step - gap, 2), 5, fill, extra)
-    out += [cell(i, "#fff", ' fill-opacity=".14"') for i in range(most)]
-    # 1 日目から順に点く。動かさない環境では、はじめから全部点いている
-    out += [cell(i, accent, f' class="d" style="animation-delay:{0.3 + 1.2 * i / now:.2f}s"') for i in range(now)]
+    step, colors = (w + 2) / LAP, (accent, *LAPS)
+    cell = lambda i, fill, extra="": rect(round(x + i * step, 2), y + 10, round(step - 2, 2), 5, fill, extra)
+    full = max(now - 1, 0) // LAP  # 埋まった周の数。30 日目は 1 周目の最後で、31 日目から次の色
+    filled = now - full * LAP
+    under = (colors[(full - 1) % len(colors)], "") if full else ("#fff", ' fill-opacity=".14"')
+    out += [cell(i, *under) for i in range(LAP)]
+    # 今の周だけが 1 日目から順に点く。動かさない環境では、はじめから全部点いている
+    out += [
+        cell(i, colors[full % len(colors)], f' class="d" style="animation-delay:{0.3 + 1.2 * i / filled:.2f}s"')
+        for i in range(filled)
+    ]
     return "".join(out)
 
 
@@ -162,7 +172,7 @@ def wide(stats, accent, density=WIDE_LIGHT):
     scope, *times = _notes(stats)
     body = (
         slab(width, height, density) + _total(stats, accent, pad, 54, 36, True)
-        + _streak(stats, accent, left - 44 - 230, 54, 230, 36)
+        + _streak(stats, accent, left - 44 - 238, 54, 238, 36)
         + _trend(stats, accent, pad, height - 82, left - pad - 44, height - 82 - 98, 1)
         + draw(scope, pad, height - 35, 12, MUTED) + draw(" ".join(times), pad, height - 17, 12, MUTED)
         + draw("Languages", left, 44, 15, TEXT, "700")

@@ -227,12 +227,33 @@ class Parts(unittest.TestCase):
         self.assertEqual(got["streak"], {"current": 4, "longest": 4})
         self.assertEqual((got["total"], len(got["days"])), (7, 3))  # 合計とグラフは直近 1 年のまま
 
-    def test_streak_lights_one_cell_a_day(self):
-        for now, most in ((0, 0), (0, 30), (15, 30), (30, 30), (365, 365)):
-            drawn = stats._streak({"streak": {"current": now, "longest": most}}, "#ffd86b", 0, 50, 230, 36)
-            ET.fromstring(f"<svg>{drawn}</svg>")
-            self.assertEqual(drawn.count('class="d"'), now)
-            self.assertEqual(drawn.count("<rect"), now + most)
+    def test_streak_paints_over_in_the_next_color_every_thirty_days(self):
+        first, (second, third, *_, last) = "#ffd86b", stats.LAPS
+        self.assertEqual(len({first, *stats.LAPS}), 12)
+
+        def bar(now, most=400):
+            """(今の周で点く数, その色, 下に見えている色)。"""
+            drawn = stats._streak({"streak": {"current": now, "longest": most}}, first, 0, 50, 238, 36)
+            cells = [(e.get("x"), e.get("fill"), e.get("class")) for e in ET.fromstring(f"<svg>{drawn}</svg>").iter("rect")]
+            under, lit = [c for c in cells if not c[2]], [c for c in cells if c[2]]
+            self.assertEqual(len(under), 30)
+            self.assertEqual([c[0] for c in lit], [c[0] for c in under[:len(lit)]])  # 1 個目から、同じ位置に重なる
+            return len(lit), lit[0][1] if lit else None, under[-1][1]
+
+        self.assertEqual(bar(0, 0), (0, None, "#fff"))
+        self.assertEqual(bar(3), (3, first, "#fff"))  # 途切れたあとは、最長が何日でも 1 周目から
+        self.assertEqual(bar(30), (30, first, "#fff"))
+        self.assertEqual(bar(31), (1, second, first))
+        self.assertEqual(bar(60), (30, second, first))
+        self.assertEqual(bar(61), (1, third, second))
+        self.assertEqual(bar(360), (30, last, stats.LAPS[-2]))
+        self.assertEqual(bar(361), (1, first, last))  # 使い切ったら最初の色から
+        self.assertEqual(bar(391), (1, second, first))
+
+    def test_streak_words_never_overlap(self):
+        for width, size in ((238, 36), (346, 24)):
+            left = svg.measure("365", size, "700") + 9 + svg.measure("day streak", 14)
+            self.assertLess(left + 7, width - svg.measure("365", 14, "700") - 7 - svg.measure("longest", 14))
 
     def test_rolling_digits_start_and_stop_on_the_real_number(self):
         for total in ("0", "999", "2,443", "12,345"):
