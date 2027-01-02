@@ -7,13 +7,15 @@ import base64
 import json
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 API = "https://api.github.com"
 JST = timezone(timedelta(hours=9))
-CALENDAR = """query($user: String!) { user(login: $user) { contributionsCollection { contributionCalendar {
-  totalContributions weeks { contributionDays { date contributionCount } }
-} } } }"""
+_CALENDAR = "contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }"
+CALENDAR = f"query($user: String!) {{ user(login: $user) {{ contributionsCollection {{ {_CALENDAR} }} }} }}"
+CALENDAR_OF = f"""query($user: String!, $start: DateTime!, $end: DateTime!) {{ user(login: $user) {{
+  contributionsCollection(from: $start, to: $end) {{ {_CALENDAR} }}
+}} }}"""
 
 YEARS = "query($user: String!) { user(login: $user) { contributionsCollection { contributionYears } } }"
 _REPO = "(maxRepositories: 100) { repository { nameWithOwner isPrivate } }"
@@ -67,14 +69,48 @@ def avatar(fetch, user, size=168):
     return f"data:{kind};base64,{base64.b64encode(data).decode()}"
 
 
+def _days(calendar):
+    return [[day["date"], day["contributionCount"]] for week in calendar["weeks"] for day in week["contributionDays"]]
+
+
+def _years(fetch, user):
+    return _ask(fetch, YEARS, user=user)["contributionsCollection"]["contributionYears"]
+
+
+def _span(year):
+    return {"start": f"{year}-01-01T00:00:00Z", "end": f"{year}-12-31T23:59:59Z"}
+
+
 def contributions(fetch, user):
     """本人が関わった全部のリポジトリ（org や他の人のものも）の合計。private は、
-    GitHub の設定でプロフィールに含めている分が入る。"""
+    GitHub の設定でプロフィールに含めている分が入る。連続日数だけは、最初の年からの全部で数える。"""
     calendar = _ask(fetch, CALENDAR, user=user)["contributionsCollection"]["contributionCalendar"]
+    days = _days(calendar)
+    every = {}
+    for year in _years(fetch, user):
+        every |= _days(_ask(fetch, CALENDAR_OF, user=user, **_span(year))["contributionsCollection"]["contributionCalendar"])
+    # 年ごとに聞くと年末までの 0 の日も返るので、直近 1 年の最後の日（GitHub の今日）で切る
+    every = sorted((every | dict(days)).items())
     return {
         "total": calendar["totalContributions"],
-        "days": [[day["date"], day["contributionCount"]] for week in calendar["weeks"] for day in week["contributionDays"]],
+        "days": days,
+        "streak": streak([row for row in every if row[0] <= days[-1][0]]),
     }
+
+
+def streak(days):
+    """contributions が 1 つ以上ある日が続いた日数の、今と最長。
+    最後の日は GitHub の今日で、まだ終わっていない。0 でも途切れたとは数えず、前の日までの日数にする。"""
+    longest = current = before = 0
+    last = None
+    for name, count in days:
+        day = date.fromisoformat(name)
+        if last and day - last != timedelta(days=1):  # contributions が無い年は返ってこない
+            current = 0
+        last, before = day, current
+        current = current + 1 if count else 0
+        longest = max(longest, current)
+    return {"current": current or before, "longest": longest}
 
 
 def _pages(fetch, path):
@@ -114,8 +150,8 @@ def _ask(fetch, query, **variables):
 def _joined(fetch, user):
     """これまでにコミットか PR をした、公開リポジトリの名前。年ごとに聞いて全部を合わせる。"""
     names = set()
-    for year in _ask(fetch, YEARS, user=user)["contributionsCollection"]["contributionYears"]:
-        got = _ask(fetch, JOINED, user=user, start=f"{year}-01-01T00:00:00Z", end=f"{year}-12-31T23:59:59Z")["contributionsCollection"]
+    for year in _years(fetch, user):
+        got = _ask(fetch, JOINED, user=user, **_span(year))["contributionsCollection"]
         names |= {
             row["repository"]["nameWithOwner"]
             for rows in got.values() for row in rows if not row["repository"]["isPrivate"]
