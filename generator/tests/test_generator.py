@@ -18,6 +18,7 @@ CONFIG = json.loads((ROOT / "generator/config.json").read_text(encoding="utf-8")
 NUMBERS = {
     "total": 2106,
     "days": [[(date(2025, 12, 21) + timedelta(days=i)).isoformat(), i * 7 % 13] for i in range(368)],
+    "streak": {"current": 15, "longest": 30},
     "languages": {"rows": [["TypeScript", 52.4], ["Jupyter Notebook", 20.0], ["C++", 1.2]], "scope": "all", "date": "2026-12-24"},
     "today": "2026-12-24",
     "updated": "2026-12-24T07:05+09:00",
@@ -195,6 +196,43 @@ class Parts(unittest.TestCase):
         self.assertEqual(notes, ["Languages as of Nov 30, private and org included.", *times])
         self.assertLess(svg.measure(" ".join(times), 12), 846 - 32 * 2 - 246 - 24)  # 右の言語一覧に重ならない
         self.assertLess(max(svg.measure(note, 12) for note in notes), 390 - 22 * 2)
+
+    def test_streaks_count_every_year_and_today_may_still_be_zero(self):
+        def run(counts, first=date(2026, 1, 1)):
+            got = github.streak([[(first + timedelta(days=i)).isoformat(), c] for i, c in enumerate(counts)])
+            return got["current"], got["longest"]
+
+        self.assertEqual(run([1, 1, 1, 0, 2, 5]), (2, 3))
+        self.assertEqual(run([1, 1, 1, 0, 2, 5, 0]), (2, 3))  # 今日がまだ 0
+        self.assertEqual(run([1, 1, 1, 0, 2, 5, 0, 0]), (0, 3))
+        self.assertEqual(run([0]), (0, 0))
+
+        def days(*rows):
+            return {"totalContributions": 7, "weeks": [{"contributionDays": [{"date": d, "contributionCount": c} for d, c in rows]}]}
+
+        year = {
+            "2024-01-01T00:00:00Z": days(("2024-12-30", 1), ("2024-12-31", 1)),  # 2025 は contributions が無い年
+            "2026-01-01T00:00:00Z": days(("2026-12-29", 1), ("2026-12-30", 1), ("2026-12-31", 1)),
+            "2027-01-01T00:00:00Z": days(("2027-01-01", 1), ("2027-01-02", 0), ("2027-01-03", 0)),  # まだ来ていない日
+        }
+
+        def fetch(path, body):
+            start = body["variables"].get("start")
+            part = {"contributionCalendar": year.get(start) or days(("2026-12-31", 1), ("2027-01-01", 1), ("2027-01-02", 0))}
+            if "contributionYears" in body["query"]:
+                part = {"contributionYears": [2027, 2026, 2024]}
+            return {"data": {"user": {"contributionsCollection": part}}}
+
+        got = github.contributions(fetch, "u")
+        self.assertEqual(got["streak"], {"current": 4, "longest": 4})
+        self.assertEqual((got["total"], len(got["days"])), (7, 3))  # 合計とグラフは直近 1 年のまま
+
+    def test_streak_lights_one_cell_a_day(self):
+        for now, most in ((0, 0), (0, 30), (15, 30), (30, 30), (365, 365)):
+            drawn = stats._streak({"streak": {"current": now, "longest": most}}, "#ffd86b", 0, 50, 230, 36)
+            ET.fromstring(f"<svg>{drawn}</svg>")
+            self.assertEqual(drawn.count('class="d"'), now)
+            self.assertEqual(drawn.count("<rect"), now + most)
 
     def test_rolling_digits_start_and_stop_on_the_real_number(self):
         for total in ("0", "999", "2,443", "12,345"):
